@@ -1,0 +1,26 @@
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+
+export const db = DynamoDBDocumentClient.from(new DynamoDBClient({}), {
+  marshallOptions: { removeUndefinedValues: true },
+});
+
+export const T = {
+  people: process.env.PEOPLE_TABLE!,
+  villages: process.env.VILLAGES_TABLE!,
+  babies: process.env.BABIES_TABLE!,
+  readings: process.env.READINGS_TABLE!,
+  plans: process.env.PLANS_TABLE!,
+  alerts: process.env.ALERTS_TABLE!,
+};
+
+export type Role = 'ASHA' | 'NURSE' | 'PHC';
+
+export interface Person {
+  id: string;
+  role: Role;
+  name: string;
+  chatId?: string;
+  nurseId?: string;
+  phcId?: string;
+}

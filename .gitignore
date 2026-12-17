@@ -1,0 +1,19 @@
+# Dependencies & build output
+node_modules/
+cdk.out/
+*.js.map
+
+# Deploy outputs (contain your webhook URL and account-specific names)
+cdk-outputs.json
+
+# Secrets: never commit these
+.env
+.env.*
+*.pem
+credentials*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.log
