@@ -20,6 +20,7 @@ export interface Person {
   id: string;
   role: Role;
   name: string;
+  nameHi?: string;
   chatId?: string;
   nurseId?: string;
   phcId?: string;

@@ -35,3 +35,18 @@ async function call(method: string, body: unknown) {
 
 export const sendMessage = (chatId: string | number, text: string) =>
   call('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML' });
+
+/** Sends an MP3 as a voice note (Telegram plays MP3 voice notes inline). */
+export async function sendVoice(chatId: string | number, mp3: Uint8Array, caption?: string) {
+  const token = await getToken();
+  const form = new FormData();
+  form.append('chat_id', String(chatId));
+  form.append('voice', new Blob([mp3], { type: 'audio/mpeg' }), 'alert.mp3');
+  if (caption) {
+    form.append('caption', caption);
+    form.append('parse_mode', 'HTML');
+  }
+  const res = await fetch(`https://api.telegram.org/bot${token}/sendVoice`, { method: 'POST', body: form });
+  const json = (await res.json()) as { ok: boolean; description?: string };
+  if (!json.ok) throw new Error(`Telegram sendVoice failed: ${json.description}`);
+}

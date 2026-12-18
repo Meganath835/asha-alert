@@ -9,7 +9,7 @@ Cold waves can push healthy newborns into dangerous hypothermia, and the day 14â
 
 Built on AWS: EventBridge, Lambda, Step Functions, Polly, DynamoDB.
 
-> **Status:** Phase 1 (foundation) is written. See [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status:** Phases 1â€“2 deployed (bot + evening Hindi voice alert). See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Architecture
 
@@ -83,6 +83,9 @@ Then open the bot in Telegram and send `/start`, then `/join ASHA-1`.
 | `/start`, `/help` | Instructions (Hindi + English) |
 | `/join <CODE>` | Link your Telegram to a worker code |
 | `/whoami` | Show which role(s) you're linked to |
+| `/tonight` | (ASHA) Get tomorrow's voice note + list right now |
+
+The evening alert also runs automatically at **6:00 PM IST**. To run it from your computer: `npm run evening` (or `npm run evening -- --dry` to only print the ranking and Hindi script).
 
 ## Cost
 

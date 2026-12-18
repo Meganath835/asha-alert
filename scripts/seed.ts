@@ -16,9 +16,9 @@ const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString
 // Fictional people. Villages use real coordinates in Uttar Pradesh (cold-wave belt).
 const people = [
   { id: 'PHC-1', role: 'PHC', name: 'PHC Mahmudabad (Medical Officer)' },
-  { id: 'NURSE-1', role: 'NURSE', name: 'ANM Meena Devi', phcId: 'PHC-1' },
-  { id: 'ASHA-1', role: 'ASHA', name: 'Sunita', nurseId: 'NURSE-1', phcId: 'PHC-1' },
-  { id: 'ASHA-2', role: 'ASHA', name: 'Rekha', nurseId: 'NURSE-1', phcId: 'PHC-1' },
+  { id: 'NURSE-1', role: 'NURSE', name: 'ANM Meena Devi', nameHi: 'मीना देवी', phcId: 'PHC-1' },
+  { id: 'ASHA-1', role: 'ASHA', name: 'Sunita', nameHi: 'सुनीता', nurseId: 'NURSE-1', phcId: 'PHC-1' },
+  { id: 'ASHA-2', role: 'ASHA', name: 'Rekha', nameHi: 'रेखा', nurseId: 'NURSE-1', phcId: 'PHC-1' },
 ];
 
 const villages = [

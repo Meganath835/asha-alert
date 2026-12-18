@@ -7,6 +7,9 @@ import type { LambdaFunctionURLEvent, LambdaFunctionURLResult } from 'aws-lambda
 import { GetCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { db, Person, T } from './shared/db';
 import { getToken, sendMessage, webhookSecret } from './shared/telegram';
+import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
+
+const lambda = new LambdaClient({});
 
 const ROLE_HI: Record<string, string> = { ASHA: 'आशा', NURSE: 'नर्स (ANM)', PHC: 'स्वास्थ्य केंद्र' };
 const ok: LambdaFunctionURLResult = { statusCode: 200, body: 'ok' };
@@ -48,12 +51,25 @@ async function route(chatId: string, text: string) {
         'शिशु का तापमान सिर्फ़ एक नंबर में भेजें, जैसे <code>36.5</code>',
         '',
         'पहली बार: अपना कोड भेजें, जैसे <code>/join ASHA-1</code>',
+        'कल की सूची अभी पाने के लिए: <code>/tonight</code>',
         '',
         '<i>Every evening you get a voice note saying which babies to see first. Reply with the temperature as one number. First time: send /join followed by your code.</i>',
       ].join('\n'));
 
     case '/join':
       return join(chatId, (args[0] ?? '').toUpperCase());
+
+    case '/tonight': {
+      // Send tonight's evening alert now (handy for testing and demos).
+      const asha = (await peopleForChat(chatId)).find((p) => p.role === 'ASHA');
+      if (!asha) return sendMessage(chatId, 'यह सिर्फ़ आशा के लिए है। पहले <code>/join ASHA-1</code> भेजें।');
+      await lambda.send(new InvokeCommand({
+        FunctionName: process.env.EVENING_FUNCTION,
+        InvocationType: 'Event', // don't wait; the voice note arrives in a few seconds
+        Payload: Buffer.from(JSON.stringify({ ashaId: asha.id })),
+      }));
+      return sendMessage(chatId, '⏳ कल की सूची बन रही है…');
+    }
 
     case '/whoami': {
       const me = await peopleForChat(chatId);

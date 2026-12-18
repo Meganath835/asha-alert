@@ -5,6 +5,8 @@ import { Architecture, FunctionUrlAuthType, Runtime } from 'aws-cdk-lib/aws-lamb
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
+import { Rule, Schedule } from 'aws-cdk-lib/aws-events';
+import { LambdaFunction } from 'aws-cdk-lib/aws-events-targets';
 import { Construct } from 'constructs';
 
 /** SSM SecureString holding the Telegram bot token. You create it yourself (see README). */
@@ -92,6 +94,24 @@ export class AshaStack extends Stack {
     // secret-token header is checked inside the function instead of IAM auth.
     const url = webhook.addFunctionUrl({ authType: FunctionUrlAuthType.NONE });
 
+    // ---------- Evening alert: forecast → rank → Hindi voice note ----------
+    const evening = fn('Evening', 'evening.ts', { timeout: Duration.minutes(2), memorySize: 512 });
+    evening.addToRolePolicy(readToken);
+    evening.addToRolePolicy(new PolicyStatement({ actions: ['polly:SynthesizeSpeech'], resources: ['*'] }));
+    for (const t of [people, villages, babies, readings]) t.grantReadData(evening);
+    plans.grantReadWriteData(evening);
+
+    // 6:00 PM IST = 12:30 UTC, every day.
+    new Rule(this, 'EveningSchedule', {
+      schedule: Schedule.cron({ minute: '30', hour: '12' }),
+      targets: [new LambdaFunction(evening)],
+    });
+
+    // `/tonight` in Telegram triggers the evening alert for that ASHA right away.
+    webhook.addEnvironment('EVENING_FUNCTION', evening.functionName);
+    evening.grantInvoke(webhook);
+
+    new CfnOutput(this, 'EveningFunction', { value: evening.functionName });
     new CfnOutput(this, 'WebhookUrl', { value: url.url });
     new CfnOutput(this, 'PeopleTable', { value: people.tableName });
     new CfnOutput(this, 'VillagesTable', { value: villages.tableName });

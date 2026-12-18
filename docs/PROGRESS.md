@@ -1,45 +1,42 @@
 # ASHA Newborn Cold-Alert System: Progress Tracker
 
-**Deadline:** Sun 20 Dec · **Build:** Thu 17 – Fri 18 · **Test & demo:** Sat 19 – Sun 20
+**Deadline:** Sun 20 Dec · **Build:** Thu 17 – Fri 18 (Phases 1–3 on Fri) · **Test:** Sat 19 · **Demo:** Sun 20
 Tick a box (`[x]`) when it's done. **(You)** = your task, everything else = Claude's.
 
 ---
 
-## Phase 0: Setup (Thu 17, morning), before we start
+## Phase 0: Setup ✅
 - [x] Node.js, npm, Git installed
-- [x] **(You)** Install the AWS CLI: `winget install Amazon.AWSCLI`, then reopen the terminal
+- [x] **(You)** AWS CLI installed and configured (`ap-south-1`)
+- [x] **(You)** IAM user `aws-user` with AdministratorAccess
+- [x] **(You)** Telegram bot created: [@shishu_suraksha_bot](https://t.me/shishu_suraksha_bot)
+- [x] **(You)** Bot token stored in AWS Parameter Store (`/asha/telegram-token`)
+- [x] Project in a permanent folder (`Desktop\asha-alert`), on GitHub
 - [ ] **(You)** AWS root login has MFA turned on
 - [ ] **(You)** Budget alert set up (~$5, your email)
-- [x] **(You)** IAM user + access key created
-- [ ] **(You)** ⚠️ Give the IAM user `aws-user` the **AdministratorAccess** policy (it currently has no permissions)
-- [x] **(You)** Run `aws configure` (region `ap-south-1`) and paste the key **there**, not in chat
-- [ ] **(You)** Telegram bot created with @BotFather (keep the token private)
-- [ ] **(You)** A second Telegram account (or a friend) to act as the "nurse"
-- [ ] **(You)** Open this app on a permanent project folder, e.g. `Documents\asha-alert`
-
-✅ **Done when:** `aws sts get-caller-identity` prints your account number.
+- [ ] **(You, Sunday)** A second phone for the "nurse" in the demo video (optional, one account works too)
 
 ---
 
-## Phase 1: Foundation (Thu 17)
-- [x] CDK project created (one command deploys everything, one command deletes it)
-- [x] DynamoDB tables written: people, villages, babies, readings, plans, alerts *(not deployed yet)*
-- [x] Sample data script: 3 villages, 2 ASHAs, 1 nurse, 1 health centre, 8 test babies *(not loaded yet)*
-- [x] Webhook Lambda written: `/start`, `/join ASHA-1`, `/whoami`, `/help` *(not deployed yet)*
-- [ ] Deploy to AWS (needs the permission fix above)
-- [ ] **(You)** Store the bot token in AWS (Parameter Store)
-- [ ] Connect the Telegram bot to the Lambda, load sample data
-- [ ] Bot replies to `/start` and `/join` on your phone
+## Phase 1: Foundation (moved to Fri 18) ✅
+- [x] CDK project (one command deploys everything, one command deletes it)
+- [x] DynamoDB tables deployed: people, villages, babies, readings, plans, alerts
+- [x] Sample data loaded: 3 villages, 2 ASHAs, 1 nurse, 1 health centre, 8 babies
+- [x] Webhook Lambda deployed: `/start`, `/join`, `/whoami`, `/help`, `/tonight`
+- [x] Telegram bot connected to the Lambda (secret-checked)
+- [ ] **(You)** Bot replies to `/start` and `/join ASHA-1` on your phone
 
 ✅ **Done when:** you message the bot and it answers from AWS.
 
-## Phase 2: Evening voice alert (Thu 17)
-- [ ] Get tomorrow's minimum temperature per village (Open-Meteo)
-- [ ] Rank babies: colder village + younger/low-weight + day 14–42 gap first
-- [ ] Write the Hindi message text (names, order, what to check)
-- [ ] Turn it into a voice note with Polly (Hindi voice)
-- [ ] Send the voice note + a short text list to each ASHA on Telegram
-- [ ] EventBridge schedule: every evening (e.g. 6 PM IST), plus a manual "run now" for testing
+## Phase 2: Evening voice alert (Fri 18) ✅
+- [x] Tomorrow's minimum temperature per village (Open-Meteo, with a fallback if it's down)
+- [x] Ranking: first week, low birth weight, day 14–42 gap, cold village, last reading cold
+- [x] Hindi script: weather per village, top 5 babies in order with reasons, care advice
+- [x] Voice note with Polly (neural voice **Kajal**, Hindi)
+- [x] Voice note + numbered text list sent on Telegram; plan saved for replies
+- [x] Schedule: every day at **6:00 PM IST**; manual: `/tonight` in Telegram or `npm run evening`
+- [x] Dry run with real forecast (Dec 19: 7.1–7.9 °C, "cold" in all villages)
+- [ ] **(You)** Send `/tonight` and listen: is the Hindi clear?
 
 ✅ **Done when:** you trigger it and get a Hindi voice note naming babies in priority order.
 
