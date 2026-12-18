@@ -1,104 +1,131 @@
 /**
  * Telegram webhook. Every message sent to the bot arrives here.
- * Phase 1: /start, /join <CODE>, /whoami, /help. Other text is acknowledged.
+ * Commands: /start, /help, /join <CODE>, /whoami, /tonight, /lang [hi|ta|en].
  * Phase 3 adds temperature replies and escalation.
+ *
+ * Language: the linked person's saved language, or (before /join) the
+ * language of the user's Telegram app, defaulting to Hindi.
  */
 import type { LambdaFunctionURLEvent, LambdaFunctionURLResult } from 'aws-lambda';
 import { GetCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
 import { db, Person, T } from './shared/db';
 import { getToken, sendMessage, webhookSecret } from './shared/telegram';
-import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
+import { Lang, LANG_OPTIONS, LANGS, local, S, toLang } from './shared/i18n';
 
 const lambda = new LambdaClient({});
-
-const ROLE_HI: Record<string, string> = { ASHA: 'आशा', NURSE: 'नर्स (ANM)', PHC: 'स्वास्थ्य केंद्र' };
 const ok: LambdaFunctionURLResult = { statusCode: 200, body: 'ok' };
 
 export async function handler(event: LambdaFunctionURLEvent): Promise<LambdaFunctionURLResult> {
-  // 1. Only accept calls from Telegram (it sends the secret we registered).
+  // Only accept calls from Telegram (it sends the secret we registered).
   const token = await getToken();
   if (event.headers['x-telegram-bot-api-secret-token'] !== webhookSecret(token)) {
     return { statusCode: 401, body: 'unauthorized' };
   }
 
   const raw = event.isBase64Encoded ? Buffer.from(event.body ?? '', 'base64').toString() : event.body ?? '{}';
-  const update = JSON.parse(raw);
-  const msg = update.message;
+  const msg = JSON.parse(raw).message;
   if (!msg?.chat?.id) return ok; // edits, joins, etc. are ignored
 
   const chatId = String(msg.chat.id);
   const text: string = (msg.text ?? '').trim();
+  const appLang = toLang(msg.from?.language_code);
 
   // Always answer 200, or Telegram retries the same message again and again.
+  let lang: Lang = appLang;
   try {
-    await route(chatId, text);
+    const me = await peopleForChat(chatId);
+    lang = me.find((p) => p.lang)?.lang ?? appLang;
+    await route({ chatId, text, me, lang });
   } catch (err) {
     console.error('Failed handling message', { chatId, text, err });
-    await sendMessage(chatId, '⚠️ कुछ गड़बड़ हुई, कृपया दोबारा भेजें। (Something went wrong, please resend.)').catch(() => {});
+    await sendMessage(chatId, S[lang].error).catch(() => {});
   }
   return ok;
 }
 
-async function route(chatId: string, text: string) {
+interface Ctx {
+  chatId: string;
+  text: string;
+  me: Person[]; // roles linked to this chat (can be several)
+  lang: Lang;
+}
+
+async function route(ctx: Ctx) {
+  const { chatId, text, me, lang } = ctx;
+  const s = S[lang];
   const [cmd, ...args] = text.split(/\s+/);
+
   switch (cmd.toLowerCase().replace(/@.*$/, '')) {
     case '/start':
     case '/help':
-      return sendMessage(chatId, [
-        '🙏 <b>नमस्ते! शिशु ठंड सुरक्षा सेवा</b>',
-        '',
-        'हर शाम आपको एक आवाज़ संदेश मिलेगा कि कल किन शिशुओं को पहले देखना है।',
-        'शिशु का तापमान सिर्फ़ एक नंबर में भेजें, जैसे <code>36.5</code>',
-        '',
-        'पहली बार: अपना कोड भेजें, जैसे <code>/join ASHA-1</code>',
-        'कल की सूची अभी पाने के लिए: <code>/tonight</code>',
-        '',
-        '<i>Every evening you get a voice note saying which babies to see first. Reply with the temperature as one number. First time: send /join followed by your code.</i>',
-      ].join('\n'));
+      return sendMessage(chatId, [...s.help, '', LANG_OPTIONS].join('\n'));
+
+    case '/lang':
+      return setLang(ctx, (args[0] ?? '').toLowerCase());
 
     case '/join':
-      return join(chatId, (args[0] ?? '').toUpperCase());
+      return join(ctx, (args[0] ?? '').toUpperCase());
 
     case '/tonight': {
       // Send tonight's evening alert now (handy for testing and demos).
-      const asha = (await peopleForChat(chatId)).find((p) => p.role === 'ASHA');
-      if (!asha) return sendMessage(chatId, 'यह सिर्फ़ आशा के लिए है। पहले <code>/join ASHA-1</code> भेजें।');
+      const asha = me.find((p) => p.role === 'ASHA');
+      if (!asha) return sendMessage(chatId, s.ashaOnly);
       await lambda.send(new InvokeCommand({
         FunctionName: process.env.EVENING_FUNCTION,
         InvocationType: 'Event', // don't wait; the voice note arrives in a few seconds
         Payload: Buffer.from(JSON.stringify({ ashaId: asha.id })),
       }));
-      return sendMessage(chatId, '⏳ कल की सूची बन रही है…');
+      return sendMessage(chatId, s.building);
     }
 
-    case '/whoami': {
-      const me = await peopleForChat(chatId);
+    case '/whoami':
       return sendMessage(chatId, me.length
-        ? me.map((p) => `✅ ${p.name} — ${ROLE_HI[p.role]} (${p.id})`).join('\n')
-        : 'आप अभी जुड़े नहीं हैं। <code>/join ASHA-1</code> भेजें।');
-    }
+        ? me.map((p) => `✅ ${escapeHtml(local(p, 'name', lang))} — ${s.role[p.role]} (${p.id})`).join('\n')
+        : s.notJoined);
 
-    default: {
-      const me = await peopleForChat(chatId);
-      if (!me.length) return sendMessage(chatId, 'पहले अपना कोड भेजें, जैसे <code>/join ASHA-1</code>');
-      return sendMessage(chatId, `📩 मिला: <code>${escapeHtml(text)}</code>`);
-    }
+    default:
+      if (!me.length) return sendMessage(chatId, s.notJoined);
+      return sendMessage(chatId, s.received(escapeHtml(text)));
   }
 }
 
-async function join(chatId: string, code: string) {
-  if (!code) return sendMessage(chatId, 'कोड के साथ भेजें, जैसे <code>/join ASHA-1</code>');
+async function setLang({ chatId, me, lang }: Ctx, choice: string) {
+  if (!(LANGS as string[]).includes(choice)) {
+    return sendMessage(chatId, `${S[lang].langMenu}\n${LANG_OPTIONS}`);
+  }
+  const newLang = choice as Lang;
+  if (!me.length) return sendMessage(chatId, S[newLang].notJoined);
+
+  // Save on every role linked to this chat, so all messages follow it.
+  for (const p of me) {
+    await db.send(new UpdateCommand({
+      TableName: T.people,
+      Key: { id: p.id },
+      UpdateExpression: 'SET lang = :l',
+      ExpressionAttributeValues: { ':l': newLang },
+    }));
+  }
+  return sendMessage(chatId, S[newLang].langSet);
+}
+
+async function join({ chatId, lang }: Ctx, code: string) {
+  const s = S[lang];
+  if (!code) return sendMessage(chatId, s.joinNeedsCode);
   const { Item } = await db.send(new GetCommand({ TableName: T.people, Key: { id: code } }));
   const person = Item as Person | undefined;
-  if (!person) return sendMessage(chatId, `❌ कोड <code>${escapeHtml(code)}</code> नहीं मिला।`);
+  if (!person) return sendMessage(chatId, s.joinNotFound(escapeHtml(code)));
 
+  // Keep a language chosen earlier; otherwise use this chat's language.
+  const personLang = person.lang ?? lang;
   await db.send(new UpdateCommand({
     TableName: T.people,
     Key: { id: code },
-    UpdateExpression: 'SET chatId = :c, joinedAt = :t',
-    ExpressionAttributeValues: { ':c': chatId, ':t': new Date().toISOString() },
+    UpdateExpression: 'SET chatId = :c, joinedAt = :t, lang = :l',
+    ExpressionAttributeValues: { ':c': chatId, ':t': new Date().toISOString(), ':l': personLang },
   }));
-  return sendMessage(chatId, `✅ जुड़ गए: <b>${escapeHtml(person.name)}</b> — ${ROLE_HI[person.role]}`);
+  const ps = S[personLang];
+  return sendMessage(chatId, ps.joined(escapeHtml(local(person, 'name', personLang)), ps.role[person.role]));
 }
 
 export async function peopleForChat(chatId: string): Promise<Person[]> {

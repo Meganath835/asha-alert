@@ -13,12 +13,14 @@ import { db, Person, T } from './shared/db';
 import { tomorrowMinTemps, Village } from './shared/forecast';
 import { Baby, rankBabies } from './shared/ranking';
 import { textList, voiceScript } from './shared/message';
-import { hindiSpeech } from './shared/voice';
+import { speech } from './shared/voice';
+import { Lang, local, S, VOICE_LANG } from './shared/i18n';
 import { sendMessage, sendVoice } from './shared/telegram';
 
 interface EveningInput {
   ashaId?: string;  // only this ASHA
   dryRun?: boolean; // don't send or save
+  lang?: Lang;      // override everyone's language (testing)
 }
 
 /** YYYY-MM-DD in India, `offsetDays` from today. */
@@ -58,11 +60,14 @@ export async function handler(input: EveningInput = {}) {
   for (const asha of ashas) {
     try {
       const ranked = rankBabies(babies.filter((b) => b.ashaId === asha.id), forecast, forDate, lastC);
-      const script = voiceScript(asha.nameHi ?? asha.name, ranked, villages, forecast);
-      const list = textList(ranked, villages, forecast, forDate);
+      const lang: Lang = input.lang ?? asha.lang ?? 'hi';
+      // The voice is spoken in Hindi or English; Tamil users hear English.
+      const voiceLang = VOICE_LANG[lang];
+      const script = voiceScript(voiceLang, local(asha, 'name', voiceLang), ranked, villages, forecast);
+      const list = textList(lang, ranked, villages, forecast, forDate);
 
       if (input.dryRun) {
-        summary.push({ asha: asha.id, babies: ranked.map((r) => `${r.baby.id}:${r.score}`), script });
+        summary.push({ asha: asha.id, lang, babies: ranked.map((r) => `${r.baby.id}:${r.score}`), script, list });
         continue;
       }
       if (!asha.chatId) {
@@ -71,8 +76,8 @@ export async function handler(input: EveningInput = {}) {
         continue;
       }
 
-      const audio = await hindiSpeech(script);
-      await sendVoice(asha.chatId, audio, `👩‍⚕️ <b>${asha.nameHi ?? asha.name} जी</b>, कल की ठंड चेतावनी`);
+      const audio = await speech(script, voiceLang);
+      await sendVoice(asha.chatId, audio, S[lang].caption(local(asha, 'name', lang)));
       await sendMessage(asha.chatId, list);
 
       await db.send(new PutCommand({

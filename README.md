@@ -73,6 +73,7 @@ Then open the bot in Telegram and send `/start`, then `/join ASHA-1`.
 |---|---|---|
 | `ASHA-1` | ASHA | Sunita (villages Rampur, Sonpur) |
 | `ASHA-2` | ASHA | Rekha (village Bhagwanpur) |
+| `ASHA-3` | ASHA (Tamil) | Lakshmi (village Thalaikundha, Nilgiris) |
 | `NURSE-1` | Nurse (ANM) | Meena Devi |
 | `PHC-1` | Health centre | PHC Mahmudabad |
 
@@ -84,6 +85,17 @@ Then open the bot in Telegram and send `/start`, then `/join ASHA-1`.
 | `/join <CODE>` | Link your Telegram to a worker code |
 | `/whoami` | Show which role(s) you're linked to |
 | `/tonight` | (ASHA) Get tomorrow's voice note + list right now |
+| `/lang hi` · `/lang ta` · `/lang en` | Switch language (Hindi, Tamil, English) |
+
+### Languages
+
+| Language | Text | Voice note |
+|---|---|---|
+| Hindi | Hindi | Hindi (Polly *Kajal*) |
+| English | English | Indian English (Polly *Kajal*) |
+| Tamil | Tamil | Indian English (Amazon Polly has no Tamil voice yet) |
+
+All wording lives in [`src/shared/i18n.ts`](src/shared/i18n.ts). Names of people, villages and mothers have `name` / `nameHi` / `nameTa` fields.
 
 The evening alert also runs automatically at **6:00 PM IST**. To run it from your computer: `npm run evening` (or `npm run evening -- --dry` to only print the ranking and Hindi script).
 

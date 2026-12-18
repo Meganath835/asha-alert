@@ -3,11 +3,13 @@
  * Higher score = more at risk of hypothermia = visit earlier.
  */
 import type { ColdLevel, VillageForecast } from './forecast';
+import type { Reason } from './i18n';
 
 export interface Baby {
   id: string;
   mother: string;
-  motherHi: string;
+  motherHi?: string;
+  motherTa?: string;
   dob: string; // YYYY-MM-DD
   weightKg: number;
   villageId: string;
@@ -18,7 +20,7 @@ export interface RankedBaby {
   baby: Baby;
   ageDays: number;
   score: number;
-  reasons: string[]; // short Hindi tags, e.g. "कम वज़न"
+  reasons: Reason[]; // translated when the message is built
 }
 
 /** Babies older than this are not included unless low birth weight. */
@@ -45,26 +47,26 @@ export function rankBabies(
     if (ageDays < 0 || ageDays > (lbw ? MAX_AGE_LBW_DAYS : MAX_AGE_DAYS)) continue;
 
     let score = 0;
-    const reasons: string[] = [];
+    const reasons: Reason[] = [];
 
     // Age: the first week is the most fragile.
-    if (ageDays <= 7) { score += 3; reasons.push('पहला हफ़्ता'); }
+    if (ageDays <= 7) { score += 3; reasons.push('FIRST_WEEK'); }
     else if (ageDays <= 28) score += 2;
     else score += 1;
 
     // The day 14–42 gap: no planned home visit, so we add one.
-    if (ageDays >= 14 && ageDays <= 42) { score += 2; reasons.push('विज़िट नहीं हुई'); }
+    if (ageDays >= 14 && ageDays <= 42) { score += 2; reasons.push('NO_VISIT'); }
 
     // Low birth weight loses heat much faster.
-    if (baby.weightKg < 2.0) { score += 4; reasons.push('बहुत कम वज़न'); }
-    else if (lbw) { score += 3; reasons.push('कम वज़न'); }
+    if (baby.weightKg < 2.0) { score += 4; reasons.push('VERY_LBW'); }
+    else if (lbw) { score += 3; reasons.push('LBW'); }
 
     // Tomorrow's cold in this baby's village.
     score += COLD_POINTS[forecast[baby.villageId]?.level ?? 'UNKNOWN'];
 
     // Was already cold-ish at the last check.
     const last = lastReadingC[baby.id];
-    if (last !== undefined && last < 36.5) { score += 3; reasons.push('पिछली बार ठंडा'); }
+    if (last !== undefined && last < 36.5) { score += 3; reasons.push('WAS_COLD'); }
 
     ranked.push({ baby, ageDays, score, reasons });
   }

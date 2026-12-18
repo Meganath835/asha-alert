@@ -36,6 +36,10 @@ Tick a box (`[x]`) when it's done. **(You)** = your task, everything else = Clau
 - [x] Voice note + numbered text list sent on Telegram; plan saved for replies
 - [x] Schedule: every day at **6:00 PM IST**; manual: `/tonight` in Telegram or `npm run evening`
 - [x] Dry run with real forecast (Dec 19: 7.1–7.9 °C, "cold" in all villages)
+- [x] **Languages:** Hindi, Tamil, English. Each person picks with `/lang hi|ta|en`
+  - Hindi → Hindi text + Hindi voice; English → English text + Indian-English voice
+  - Tamil → Tamil text + Indian-English voice (**Polly has no Tamil voice**)
+- [x] Tamil test ASHA added: `ASHA-3` Lakshmi, Thalaikundha (Nilgiris, real frost area)
 - [ ] **(You)** Send `/tonight` and listen: is the Hindi clear?
 
 ✅ **Done when:** you trigger it and get a Hindi voice note naming babies in priority order.

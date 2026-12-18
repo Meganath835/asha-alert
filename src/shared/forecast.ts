@@ -5,7 +5,8 @@
 export interface Village {
   id: string;
   name: string;
-  nameHi: string;
+  nameHi?: string;
+  nameTa?: string;
   lat: number;
   lon: number;
   ashaId: string;

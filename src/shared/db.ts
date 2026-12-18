@@ -21,6 +21,8 @@ export interface Person {
   role: Role;
   name: string;
   nameHi?: string;
+  nameTa?: string;
+  lang?: 'hi' | 'ta' | 'en';
   chatId?: string;
   nurseId?: string;
   phcId?: string;
