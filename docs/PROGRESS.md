@@ -46,16 +46,21 @@ Tick a box (`[x]`) when it's done. **(You)** = your task, everything else = Clau
 
 ---
 
-## Phase 3: Temperature replies & escalation (Fri 18)
-- [ ] ASHA replies with a number, saved as a reading for that baby
-- [ ] Handle formats: `36.2`, `36,2`, `97.5` (°F gets converted), "baby name + number"
-- [ ] Polite re-ask if the reply isn't a temperature
-- [ ] Reading **< 35.5 °C** starts the Step Functions escalation
-- [ ] Level 1: tell the ASHA what to do now (skin-to-skin, cover the head, recheck in 30 min)
-- [ ] Level 2: no safe reading in time → alert the **nurse**
-- [ ] Level 3: still not safe → alert the **health centre**
-- [ ] A safe reading (≥ 35.5 °C, ideally 36.5+) at any level closes the alert and tells everyone
-- [ ] Short wait times in test mode (minutes instead of hours)
+## Phase 3: Temperature replies & escalation (moved to Sat 19)
+- [x] ASHA replies with a number, saved as a reading for that baby
+- [x] Formats: `36.2`, `36,2`, `365`, `97.5`/`97.5F` (°F converted), `2 36.5`, `Pooja 35.0`, Hindi/Tamil digits
+- [x] A bare number goes to the baby with an open alert, else the next baby on the list
+- [x] Polite re-ask if the reply isn't a temperature or is out of range
+- [x] Advice by result: normal ✅ · slightly cold (35.5–36.4) ⚠️ · fever (>37.5) 🌡️
+- [x] Reading **< 35.5 °C** → immediate warming steps for the ASHA + Step Functions escalation
+- [x] Level 2: no safe reading in time → **nurse** alerted (tap-to-chat link to the ASHA)
+- [x] Level 3: still not safe → **health centre** alerted (referral / transport)
+- [x] After level 3: "still unresolved" warning to everyone
+- [x] A safe reading (**≥ 36.5 °C**) at any level closes the alert and tells everyone involved
+- [x] Wait times: **2 / 3 / 5 min** for testing; real use: `npx cdk deploy -c waits=30,60,240`
+- [x] `/alerts` command: open alerts (ASHA sees hers, nurse/health centre see all)
+- [x] All messages in Hindi, Tamil and English (each person's own language)
+- [x] Test tool: `npm run simulate -- --test-escalation`
 
 ✅ **Done when:** you send `35.0`, the nurse gets alerted, you send `36.6`, and it closes.
 

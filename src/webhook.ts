@@ -1,7 +1,7 @@
 /**
  * Telegram webhook. Every message sent to the bot arrives here.
- * Commands: /start, /help, /join <CODE>, /whoami, /tonight, /lang [hi|ta|en].
- * Phase 3 adds temperature replies and escalation.
+ * Commands: /start, /help, /join <CODE>, /whoami, /tonight, /lang [hi|ta|en], /alerts.
+ * Any other text from an ASHA is a temperature reading (see readings.ts).
  *
  * Language: the linked person's saved language, or (before /join) the
  * language of the user's Telegram app, defaulting to Hindi.
@@ -12,6 +12,7 @@ import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
 import { db, Person, T } from './shared/db';
 import { getToken, sendMessage, webhookSecret } from './shared/telegram';
 import { Lang, LANG_OPTIONS, LANGS, local, S, toLang } from './shared/i18n';
+import { handleReading, listOpenAlerts } from './readings';
 
 const lambda = new LambdaClient({});
 const ok: LambdaFunctionURLResult = { statusCode: 200, body: 'ok' };
@@ -84,9 +85,17 @@ async function route(ctx: Ctx) {
         ? me.map((p) => `✅ ${escapeHtml(local(p, 'name', lang))} — ${s.role[p.role]} (${p.id})`).join('\n')
         : s.notJoined);
 
-    default:
+    case '/alerts':
       if (!me.length) return sendMessage(chatId, s.notJoined);
+      return listOpenAlerts(chatId, me, lang);
+
+    default: {
+      if (!me.length) return sendMessage(chatId, s.notJoined);
+      // Anything an ASHA sends that isn't a command is treated as a temperature.
+      const asha = me.find((p) => p.role === 'ASHA');
+      if (asha && !text.startsWith('/')) return handleReading(chatId, text, asha, lang);
       return sendMessage(chatId, s.received(escapeHtml(text)));
+    }
   }
 }
 

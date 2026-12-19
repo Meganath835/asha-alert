@@ -9,7 +9,7 @@ Cold waves can push healthy newborns into dangerous hypothermia, and the day 14�
 
 Built on AWS: EventBridge, Lambda, Step Functions, Polly, DynamoDB.
 
-> **Status:** Phases 1–2 deployed (bot + evening Hindi voice alert). See [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status:** Phases 1–3 deployed (bot, evening voice alert, temperature replies, escalation). See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Architecture
 
@@ -81,11 +81,46 @@ Then open the bot in Telegram and send `/start`, then `/join ASHA-1`.
 
 | Command | What it does |
 |---|---|
-| `/start`, `/help` | Instructions (Hindi + English) |
+| `/start`, `/help` | Instructions (in your language) |
 | `/join <CODE>` | Link your Telegram to a worker code |
 | `/whoami` | Show which role(s) you're linked to |
 | `/tonight` | (ASHA) Get tomorrow's voice note + list right now |
 | `/lang hi` · `/lang ta` · `/lang en` | Switch language (Hindi, Tamil, English) |
+| `/alerts` | Open cold-baby alerts (ASHA: hers; nurse/health centre: all) |
+
+### Temperature replies
+
+| Reply | Meaning |
+|---|---|
+| `36.5` | Next baby on the list (or the baby with an open alert) |
+| `2 36.5` | Baby number 2 on the list |
+| `Pooja 35.0` | Baby whose mother is Pooja |
+| `97.5` / `97.5F` | Fahrenheit, converted to °C |
+
+| Temperature | Result |
+|---|---|
+| ≥ 36.5 °C | ✅ Normal (also **closes** an open alert) |
+| 35.5–36.4 °C | ⚠️ Slightly cold: warming advice, recheck in 1 hour |
+| < 35.5 °C | 🚨 Hypothermia: warming steps now + **escalation** |
+| > 37.5 °C | 🌡️ Fever: tell the ANM |
+
+Thresholds are in [`src/shared/thermo.ts`](src/shared/thermo.ts).
+
+### Escalation (Step Functions)
+
+```
+WaitAsha (2 min) ──safe──► Close
+   │ no safe reading
+AlertNurse → WaitNurse (3 min) ──safe──► Close
+                │
+AlertHealthCentre → WaitHealthCentre (5 min) ──safe──► Close
+                        │
+                    Unresolved (final warning to all)
+```
+
+Wait times are short for testing. For real use: `npx cdk deploy -c waits=30,60,240`.
+
+Test it without a phone: `npm run simulate -- --test-escalation` (sends messages as your linked chat).
 
 ### Languages
 

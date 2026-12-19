@@ -33,6 +33,9 @@ async function call(method: string, body: unknown) {
   return json.result;
 }
 
+/** Escape user/DB text before putting it inside HTML messages. */
+export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
 export const sendMessage = (chatId: string | number, text: string) =>
   call('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML' });
 

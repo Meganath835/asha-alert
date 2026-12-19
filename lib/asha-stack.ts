@@ -7,6 +7,10 @@ import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Rule, Schedule } from 'aws-cdk-lib/aws-events';
 import { LambdaFunction } from 'aws-cdk-lib/aws-events-targets';
+import {
+  DefinitionBody, IntegrationPattern, JsonPath, LogLevel, StateMachine, TaskInput, Timeout,
+} from 'aws-cdk-lib/aws-stepfunctions';
+import { LambdaInvoke } from 'aws-cdk-lib/aws-stepfunctions-tasks';
 import { Construct } from 'constructs';
 
 /** SSM SecureString holding the Telegram bot token. You create it yourself (see README). */
@@ -53,8 +57,18 @@ export class AshaStack extends Stack {
       partitionKey: { name: 'babyId', type: AttributeType.STRING },
       sortKey: { name: 'createdAt', type: AttributeType.STRING },
     });
+    alerts.addGlobalSecondaryIndex({
+      indexName: 'byStatus', // for /alerts: all OPEN alerts
+      partitionKey: { name: 'status', type: AttributeType.STRING },
+      sortKey: { name: 'createdAt', type: AttributeType.STRING },
+    });
+
+    // Minutes to wait for a safe reading at each level: ASHA, nurse, health centre.
+    // Short for testing/demo; for real use deploy with: npx cdk deploy -c waits=30,60,240
+    const waitMinutes: number[] = String(this.node.tryGetContext('waits') ?? '2,3,5').split(',').map(Number);
 
     const tableEnv = {
+      WAIT_MINUTES: waitMinutes.join(','),
       PEOPLE_TABLE: people.tableName,
       VILLAGES_TABLE: villages.tableName,
       BABIES_TABLE: babies.tableName,
@@ -111,6 +125,73 @@ export class AshaStack extends Stack {
     webhook.addEnvironment('EVENING_FUNCTION', evening.functionName);
     evening.grantInvoke(webhook);
 
+    // ---------- Escalation: Step Functions ----------
+    //
+    //   WaitAsha ──safe──► Close
+    //      │ timeout
+    //   AlertNurse → WaitNurse ──safe──► Close
+    //                   │ timeout
+    //   AlertHealthCentre → WaitHealthCentre ──safe──► Close
+    //                           │ timeout
+    //                       Unresolved (final warning to all)
+    //
+    // Each "Wait" pauses on a task token. A safe reading from the ASHA calls
+    // SendTaskSuccess on that token; otherwise the wait times out and escalates.
+    const escalate = fn('Escalate', 'escalate.ts');
+    escalate.addToRolePolicy(readToken);
+    for (const t of [people, villages, babies, alerts]) t.grantReadWriteData(escalate);
+    escalate.addToRolePolicy(new PolicyStatement({ actions: ['states:SendTaskSuccess'], resources: ['*'] }));
+
+    const alertId = JsonPath.stringAt('$.alertId');
+    const step = (id: string, payload: Record<string, unknown>) =>
+      new LambdaInvoke(this, id, {
+        lambdaFunction: escalate,
+        payload: TaskInput.fromObject({ ...payload, alertId }),
+        resultPath: JsonPath.DISCARD,
+      });
+    const waitFor = (id: string, level: number, minutes: number) =>
+      new LambdaInvoke(this, id, {
+        lambdaFunction: escalate,
+        integrationPattern: IntegrationPattern.WAIT_FOR_TASK_TOKEN,
+        payload: TaskInput.fromObject({ action: 'saveToken', level, alertId, token: JsonPath.taskToken }),
+        taskTimeout: Timeout.duration(Duration.minutes(minutes)),
+        resultPath: JsonPath.DISCARD,
+      });
+    const onTimeout = { errors: ['States.Timeout'], resultPath: JsonPath.DISCARD };
+
+    const close = step('Close', { action: 'close' });
+    const unresolvedStep = step('Unresolved', { action: 'unresolved' });
+    const waitAsha = waitFor('WaitAsha', 1, waitMinutes[0]);
+    const alertNurse = step('AlertNurse', { action: 'notify', level: 2 });
+    const waitNurse = waitFor('WaitNurse', 2, waitMinutes[1]);
+    const alertPhc = step('AlertHealthCentre', { action: 'notify', level: 3 });
+    const waitPhc = waitFor('WaitHealthCentre', 3, waitMinutes[2]);
+
+    waitAsha.addCatch(alertNurse, onTimeout).next(close);
+    alertNurse.next(waitNurse);
+    waitNurse.addCatch(alertPhc, onTimeout).next(close);
+    alertPhc.next(waitPhc);
+    waitPhc.addCatch(unresolvedStep, onTimeout).next(close);
+
+    const machine = new StateMachine(this, 'Escalation', {
+      definitionBody: DefinitionBody.fromChainable(waitAsha),
+      timeout: Duration.days(1),
+      logs: {
+        destination: new LogGroup(this, 'EscalationLogs', { retention: RetentionDays.TWO_WEEKS, removalPolicy: RemovalPolicy.DESTROY }),
+        level: LogLevel.ERROR,
+      },
+    });
+
+    // The webhook starts escalations and wakes them on a safe reading.
+    webhook.addEnvironment('STATE_MACHINE_ARN', machine.stateMachineArn);
+    machine.grantStartExecution(webhook);
+    machine.grantTaskResponse(webhook);
+    webhook.addToRolePolicy(new PolicyStatement({
+      actions: ['states:DescribeExecution'],
+      resources: [`arn:aws:states:${this.region}:${this.account}:execution:${machine.stateMachineName}:*`],
+    }));
+
+    new CfnOutput(this, 'StateMachine', { value: machine.stateMachineArn });
     new CfnOutput(this, 'EveningFunction', { value: evening.functionName });
     new CfnOutput(this, 'WebhookUrl', { value: url.url });
     new CfnOutput(this, 'PeopleTable', { value: people.tableName });
