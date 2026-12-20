@@ -18,6 +18,8 @@ import { Construct } from 'constructs';
 export const TOKEN_PARAM = '/asha/telegram-token';
 /** SSM SecureString holding the Web Push (VAPID) keys. Created by `npm run setup-push`. */
 export const VAPID_PARAM = '/asha/vapid';
+/** SSM SecureString holding the demo key. Created by `npm run setup-demo`; absent = demo mode off. */
+export const DEMO_PARAM = '/asha/demo';
 
 export class AshaStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -285,6 +287,21 @@ export class AshaStack extends Stack {
       targets: [new LambdaFunction(checkin, { event: RuleTargetInput.fromObject({ phase: 'ESCALATE' }) })],
     });
     new CfnOutput(this, 'CheckinFunction', { value: checkin.functionName });
+
+    // ---------- Demo page (/demo): QR codes + buttons for the 6 PM list and noon check ----------
+    // Works only while /asha/demo exists in SSM (npm run setup-demo).
+    web.addEnvironment('EVENING_FUNCTION', evening.functionName);
+    web.addEnvironment('CHECKIN_FUNCTION', checkin.functionName);
+    evening.grantInvoke(web);
+    checkin.grantInvoke(web);
+    web.addToRolePolicy(new PolicyStatement({
+      actions: ['ssm:GetParameter'],
+      resources: [`arn:aws:ssm:${this.region}:${this.account}:parameter${DEMO_PARAM}`],
+    }));
+    web.addToRolePolicy(new PolicyStatement({
+      actions: ['states:StopExecution'],
+      resources: [`arn:aws:states:${this.region}:${this.account}:execution:${machine.stateMachineName}:*`],
+    }));
 
     new CfnOutput(this, 'WebUrl', { value: webUrl.url });
     new CfnOutput(this, 'StateMachine', { value: machine.stateMachineArn });

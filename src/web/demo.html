@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icon.svg">
+<title>Godh demo</title>
+<style>
+  :root {
+    --bg: #f7f4ee; --card: #fdfbf7; --raised: #efe9df;
+    --ink: #1f1b16; --ink-2: #5e554a; --muted: #6f665b; --line: rgba(31,27,22,.09);
+    --accent: #1f4e5f; --ok: #2f7d4f; --ok-bg: #e7f1ea; --bad: #b3261e;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 400 16px/1.45 system-ui, -apple-system, "Noto Sans Devanagari", "Noto Sans Tamil", sans-serif; }
+  button { font: inherit; color: inherit; }
+  svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  header { height: 64px; padding: 0 32px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+  header h1 .mark { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); position: relative; }
+  header h1 .mark::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 4px; height: 6px; border-radius: 0 0 6px 6px; background: var(--bg); }
+  header .tag { font-size: 14px; color: var(--ink-2); }
+  header .spacer { flex: 1; }
+  header .live { font-size: 14px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+  main { max-width: 1280px; margin: 0 auto; padding: 32px; display: grid; grid-template-columns: 360px 1fr; gap: 32px; align-items: start; }
+  h2 { font-size: 14px; font-weight: 500; color: var(--ink-2); margin: 0 0 12px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 8px; }
+  .step { display: grid; grid-template-columns: 32px 1fr; gap: 4px 12px; padding: 16px 12px; border-bottom: 1px solid var(--line); }
+  .step:last-child { border-bottom: 0; }
+  .step .n { grid-row: 1 / 4; width: 28px; height: 28px; border-radius: 50%; background: var(--raised); color: var(--ink-2);
+    display: flex; align-items: center; justify-content: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .step b { font-weight: 500; }
+  .step p { margin: 0; font-size: 14px; color: var(--ink-2); }
+  .btn { margin-top: 8px; border: 1px solid transparent; border-radius: 10px; height: 44px; padding: 0 16px; font-weight: 500; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px; justify-self: start;
+    transition: background-color .15s var(--ease), transform .12s var(--ease), opacity .15s var(--ease); }
+  .btn:active { transform: scale(.98); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.ghost { background: var(--card); border-color: var(--line); }
+  .btn.ghost:hover { background: var(--raised); }
+  .btn.quiet { color: var(--bad); background: transparent; border-color: rgba(179,38,30,.25); }
+  .result { grid-column: 2; font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+  .step .btn, .step p, .step b { grid-column: 2; }
+  .step .n { grid-row: 1 / 5; }
+  .result.ok { color: var(--ok); }
+  .result.err { color: var(--bad); }
+  .stats { display: flex; gap: 24px; padding: 16px 12px 8px; }
+  .stat .v { font-size: 28px; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
+  .stat .l { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+  .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 16px; }
+  .person { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .person.lead { border-color: rgba(31,78,95,.35); }
+  .person .qr { background: var(--card); border-radius: 8px; aspect-ratio: 1; }
+  .person .qr svg { width: 100%; height: 100%; display: block; }
+  .person .who { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .person .name { font-weight: 500; font-size: 18px; }
+  .person .role { font-size: 14px; color: var(--muted); }
+  .person .meta { font-size: 14px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #c9bfb1; flex: none; }
+  .dot.on { background: var(--ok); }
+  .person .row { display: flex; gap: 8px; }
+  .person .row .btn { margin: 0; white-space: nowrap; text-decoration: none; color: var(--ink); height: 36px; padding: 0 12px; font-size: 14px; flex: 1; justify-content: center; }
+  .note { font-size: 14px; color: var(--ink-2); margin: 16px 4px 0; }
+  .off { max-width: 520px; margin: 96px auto; padding: 0 32px; color: var(--ink-2); }
+  .off h2 { font-size: 23px; color: var(--ink); font-weight: 500; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; padding: 16px; } header { padding: 0 16px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="mark" aria-hidden="true"></span>Godh</h1>
+  <span class="tag">Demo controls</span>
+  <span class="spacer"></span>
+  <span class="live" id="live"></span>
+</header>
+<div id="root"></div>
+<script>
+(() => {
+'use strict';
+const I = {
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  alert: '<path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  open: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3"/>',
+};
+const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// The key comes in once as ?k=..., then lives only in this tab.
+const qs = new URLSearchParams(location.search);
+if (qs.get('k')) { sessionStorage.setItem('demoKey', qs.get('k')); history.replaceState(null, '', '/demo'); }
+const key = sessionStorage.getItem('demoKey');
+const root = document.getElementById('root');
+let state = null;
+const results = {};
+
+async function api(path, post) {
+  const res = await fetch(path, { method: post ? 'POST' : 'GET', headers: { 'x-demo-key': key || '' } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(body.error || res.status), { status: res.status });
+  return body;
+}
+
+const ROLE = { ASHA: 'ASHA worker', NURSE: 'Nurse', PHC: 'Health centre' };
+const STEPS = [
+  { id: 'evening', n: 1, title: "Send tomorrow's list", text: 'The 6 PM job: forecast, ranking and the Hindi voice note. Every ASHA phone buzzes', icon: 'moon', label: 'Send list' },
+  { id: 'checkin', n: 2, title: 'Run the noon check', text: 'Top babies with no report: the ASHA is reminded, the nurse sees them as not checked', icon: 'clock', label: 'Run noon check' },
+  { id: 'escalate', n: 3, title: 'Run the 1 PM check', text: 'Babies still not checked become alerts that start at the nurse', icon: 'alert', label: 'Escalate silence' },
+];
+
+function summary(id, r) {
+  if (id === 'evening') return `List for ${r.forDate || 'tomorrow'} sent`;
+  if (id === 'reset') return `Cleared ${r.alerts} alerts and ${r.readings} checks`;
+  const n = Object.values(r.summary || {}).reduce((a, b) => a + b.length, 0);
+  return n ? `${n} ${n === 1 ? 'baby' : 'babies'} flagged` : 'Every top baby is already checked';
+}
+
+function render() {
+  if (!state) return;
+  const lead = new Set(['ASHA-1', 'NURSE-1']);
+  root.innerHTML = `<main>
+    <section>
+      <h2>Run the demo</h2>
+      <div class="panel">
+        <div class="stats">
+          <div class="stat"><div class="v">${state.openAlerts}</div><div class="l">open alerts</div></div>
+          <div class="stat"><div class="v">${state.checked}</div><div class="l">babies checked</div></div>
+          <div class="stat"><div class="v">${esc(state.listDate ? state.listDate.slice(5) : '—')}</div><div class="l">list date</div></div>
+        </div>
+        ${STEPS.map((s) => `<div class="step"><span class="n">${s.n}</span><b>${esc(s.title)}</b><p>${esc(s.text)}</p>
+          <button class="btn ${s.n === 1 ? 'primary' : 'ghost'}" data-run="${s.id}">${ic(s.icon)}${esc(s.label)}</button>
+          ${results[s.id] ? `<div class="result ${results[s.id].cls}">${esc(results[s.id].text)}</div>` : ''}</div>`).join('')}
+        <div class="step"><span class="n">${ic('reset')}</span><b>Reset for another take</b><p>Stops every escalation and clears alerts and checks. People, babies and phone setups stay</p>
+          <button class="btn quiet" data-run="reset">${ic('reset')}Reset</button>
+          ${results.reset ? `<div class="result ${results.reset.cls}">${esc(results.reset.text)}</div>` : ''}</div>
+      </div>
+      <p class="note">Turn demo mode off after judging: <code>npm run setup-demo -- off</code></p>
+    </section>
+    <section>
+      <h2>Set up a phone: scan its code with the camera, open in Chrome, tap Turn on, then Add to Home screen</h2>
+      <div class="people">${state.people.map((p) => `<article class="person${lead.has(p.id) ? ' lead' : ''}">
+        <div class="qr">${p.qr}</div>
+        <div class="who"><span class="name">${esc(p.name)}</span><span class="role">${esc(ROLE[p.role] || p.role)}</span></div>
+        <div class="meta"><span class="dot${p.pushOn ? ' on' : ''}"></span>${p.pushOn ? 'Notifications on' : 'Notifications not set up'}</div>
+        <div class="row">
+          <button class="btn ghost" data-copy="${esc(p.link)}">${ic('copy')}Copy</button>
+          <a class="btn ghost" href="${esc(p.link)}" target="_blank" rel="noopener">${ic('open')}Open</a>
+        </div></article>`).join('')}</div>
+    </section></main>`;
+}
+
+async function load() {
+  try {
+    state = await api('/api/demo/state');
+    document.getElementById('live').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    if (!document.querySelector('button:disabled')) render();
+  } catch (e) {
+    root.innerHTML = `<div class="off"><h2>Demo mode is off</h2><p>${e.status === 403
+      ? 'Turn it on in CloudShell with <code>npm run setup-demo</code>, then open the demo link it prints.'
+      : esc(e.message)}</p></div>`;
+  }
+}
+
+document.addEventListener('click', async (ev) => {
+  const copy = ev.target.closest('[data-copy]');
+  if (copy) { await navigator.clipboard.writeText(copy.dataset.copy); copy.lastChild.textContent = 'Copied'; return; }
+  const run = ev.target.closest('[data-run]');
+  if (!run) return;
+  const id = run.dataset.run;
+  if (id === 'reset' && !confirm('Clear all alerts and checks?')) return;
+  run.disabled = true;
+  const label = run.lastChild.textContent;
+  run.lastChild.textContent = 'Working…';
+  try {
+    const r = await api('/api/demo/' + id, true);
+    results[id] = { cls: 'ok', text: summary(id, r) };
+  } catch (e) {
+    results[id] = { cls: 'err', text: String(e.message).slice(0, 160) };
+  }
+  run.disabled = false;
+  run.lastChild.textContent = label;
+  await load();
+  render();
+});
+
+if (!key) {
+  root.innerHTML = '<div class="off"><h2>Open the demo link</h2><p>Run <code>npm run setup-demo</code> in CloudShell. It prints the link to this page with its key.</p></div>';
+} else {
+  load();
+  setInterval(load, 5000);
+}
+})();
+</script>
+</body>
+</html>
