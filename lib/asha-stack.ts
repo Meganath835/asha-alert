@@ -40,7 +40,12 @@ export class AshaStack extends Stack {
       indexName: 'byChat',
       partitionKey: { name: 'chatId', type: AttributeType.STRING },
     });
-    // The personal link (?t=...) that opens the web page signed in.
+    // Sign-in by mobile number + PIN.
+    people.addGlobalSecondaryIndex({
+      indexName: 'byPhone',
+      partitionKey: { name: 'phone', type: AttributeType.STRING },
+    });
+    // The session token the page keeps after sign-in.
     people.addGlobalSecondaryIndex({
       indexName: 'byToken',
       partitionKey: { name: 'linkToken', type: AttributeType.STRING },

@@ -27,9 +27,11 @@ import { db, Person, T } from './shared/db';
 import { Lang, local, toLang } from './shared/i18n';
 import { Alert, babyLabel, getBaby, getPerson, getVillage, langOf, openAlertForBaby } from './shared/alerts';
 import { allPeople, MUST_CHECK, nurseCalling } from './shared/checkin';
-import { demoAllowed, demoState, resetDemo, runCheckin, runEvening } from './shared/demo';
+import { demoAllowed, demoState, resetDemo } from './shared/demo';
+import { runCheckin, runEvening } from './shared/triggers';
+import { login } from './shared/auth';
 import { latestPlan, recordCheck, supervisorAction } from './shared/escalation';
-import { addSubscription, getVapid } from './shared/push';
+import { addSubscription, getVapid, removeEndpoint } from './shared/push';
 import { Baby, rankBabies } from './shared/ranking';
 import { parseReading } from './shared/thermo';
 import { isDangerSign, Observation } from './shared/signs';
@@ -55,6 +57,9 @@ const STATIC: Record<string, [string, string]> = {
   '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
   '/demo': ['demo.html', 'text/html; charset=utf-8'],
+  '/icon-192.png': ['icon-192.png', 'image/png'],
+  '/icon-512.png': ['icon-512.png', 'image/png'],
+  '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'],
 };
 
 export async function handler(event: LambdaFunctionURLEvent): Promise<Res> {
@@ -63,10 +68,13 @@ export async function handler(event: LambdaFunctionURLEvent): Promise<Res> {
   try {
     if (method === 'GET' && STATIC[p]) {
       const [file, type] = STATIC[p];
+      const binary = type.startsWith('image/png');
+      const data = readFileSync(path.join(PUBLIC_DIR, file));
       return {
         statusCode: 200,
-        headers: { 'content-type': type, 'cache-control': p === '/sw.js' ? 'no-cache' : 'max-age=60' },
-        body: readFileSync(path.join(PUBLIC_DIR, file), 'utf8'),
+        headers: { 'content-type': type, 'cache-control': p === '/sw.js' ? 'no-cache' : binary ? 'max-age=86400' : 'max-age=60' },
+        body: binary ? data.toString('base64') : data.toString('utf8'),
+        isBase64Encoded: binary,
       };
     }
     if (!p.startsWith('/api/')) return { statusCode: 404, body: 'not found' };
@@ -74,13 +82,15 @@ export async function handler(event: LambdaFunctionURLEvent): Promise<Res> {
     // ---- Demo controls: only with the demo key, and only while demo mode is on ----
     if (p.startsWith('/api/demo/')) {
       if (!(await demoAllowed(event.headers['x-demo-key']))) return json(403, { error: 'Demo mode is off or the key is wrong' });
-      const base = `https://${event.headers.host ?? event.requestContext.domainName}`;
-      if (method === 'GET' && p === '/api/demo/state') return json(200, await demoState(base));
-      if (method === 'POST' && p === '/api/demo/evening') return json(200, await runEvening());
-      if (method === 'POST' && p === '/api/demo/checkin') return json(200, await runCheckin('NUDGE'));
-      if (method === 'POST' && p === '/api/demo/escalate') return json(200, await runCheckin('ESCALATE'));
+      if (method === 'GET' && p === '/api/demo/state') return json(200, await demoState());
       if (method === 'POST' && p === '/api/demo/reset') return json(200, await resetDemo());
       return json(404, { error: 'not found' });
+    }
+
+    // ---- Sign-in: mobile number + PIN → session token kept on the phone ----
+    if (method === 'POST' && p === '/api/login') {
+      const r = await login(parseBody(event).phone, parseBody(event).pin);
+      return json(r.ok ? 200 : r.error === 'BAD_INPUT' ? 400 : r.error === 'LOCKED' ? 429 : 401, r);
     }
 
     const me = await personForToken(event.headers['x-token']);
@@ -102,11 +112,24 @@ export async function handler(event: LambdaFunctionURLEvent): Promise<Res> {
     if (method === 'POST' && p === '/api/push') {
       const sub = body.subscription as { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
       if (!sub?.endpoint?.startsWith('https://') || !sub.keys?.p256dh || !sub.keys.auth) return json(400, { error: 'bad subscription' });
+      // One phone, one person: if someone else signed in on this phone before, it stops getting their alerts.
+      await removeEndpoint(sub.endpoint, (await allPeople()).filter((x) => x.id !== me.id));
       await addSubscription(me, sub as never);
+      return json(200, { ok: true });
+    }
+    if (method === 'POST' && p === '/api/signout') {
+      const endpoint = String(body.endpoint ?? '');
+      if (endpoint) await removeEndpoint(endpoint, [me]);
       return json(200, { ok: true });
     }
     if (method === 'GET' && p === '/api/alerts') return json(200, await alertsFor(me));
     const call = p.match(/^\/api\/unchecked\/([A-Za-z0-9_-]{1,40})\/([A-Za-z0-9_-]{1,40})\/calling$/);
+    // The nurse or health centre can start the day's jobs now (they also run by themselves).
+    if (method === 'POST' && (p === '/api/run/list' || p === '/api/run/check' || p === '/api/run/escalate')) {
+      if (me.role === 'ASHA') return json(403, { error: 'Only a nurse or health centre can do this' });
+      if (p === '/api/run/list') return json(200, await runEvening());
+      return json(200, await runCheckin(p === '/api/run/check' ? 'NUDGE' : 'ESCALATE'));
+    }
     if (method === 'POST' && call) {
       if (me.role === 'ASHA') return json(403, { error: 'Only a nurse or health centre can do this' });
       return json(200, await nurseCalling(me, call[1], call[2]));

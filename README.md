@@ -85,7 +85,7 @@ asha-alert/
 
 ## Web page, notifications and the voice agent
 
-One Lambda function URL (`WebUrl` in `cdk-outputs.json`) serves the page and its API. Everyone gets a **personal link** (`npm run links`); opening it signs them in on that phone. The page shows:
+One Lambda function URL (`WebUrl` in `cdk-outputs.json`) serves the page and its API. Everyone signs in with their mobile number and PIN (see "Signing in and the demo"). The page shows:
 
 | Who | Screen |
 |---|---|
@@ -108,15 +108,23 @@ One Lambda function URL (`WebUrl` in `cdk-outputs.json`) serves the page and its
 
 **Agent test set:** [`data/agent-eval.json`](data/agent-eval.json) has 40 labelled Hindi / Hinglish / English notes covering all nine danger signs, negations ("saans theek hai"), danger signs hidden in reassurance ("saans theek hai lekin seene mein khichav hai"), misspelled transcripts, list numbers, two babies in one note and babies not on the list. Run it with `npm run eval-agent`; it reports recall per danger sign and fails if any sign is missed or any alert would be lowered.
 
-## Demo page
+## Signing in and the demo
 
-`npm run setup-demo` prints a private link to `/demo` for the laptop:
+Nobody gets a link or a QR code. Everyone opens the Godh web address once and signs in with their **mobile number and a 4-digit PIN** (set by their supervisor). The first time, Godh asks for two things: **Turn on alerts**, and **Add Godh to this phone**, which puts its icon on the home screen. After that they just tap the icon. Five wrong PINs lock a number for 15 minutes; PINs are stored only as hashes.
 
-- **A QR code for each person.** Scan it with the phone's camera, open in Chrome, tap **Turn on**, then **Add to Home screen**. A green dot shows when that phone's notifications are on.
-- **Buttons** for the 6 PM list, the noon "not checked" check and the 1 PM escalation, so there's no terminal during the demo.
-- **Reset** stops every escalation and clears alerts and checks for another take. People, babies and phone setups stay.
+Demo accounts (fictional numbers, never called or messaged), created by `npm run seed`:
 
-The page and its buttons work only while demo mode is on (the SSM parameter `/asha/demo` exists). Anyone with the demo link can sign in as anyone, so run `npm run setup-demo -- off` after judging.
+| Person | Mobile | PIN |
+|---|---|---|
+| Sunita (ASHA) | 9000000001 | 1111 |
+| Rekha (ASHA) | 9000000002 | 2222 |
+| Lakshmi (ASHA, Tamil) | 9000000003 | 3333 |
+| Meena Devi (nurse) | 9000000004 | 4444 |
+| PHC Mahmudabad (health centre) | 9000000005 | 5555 |
+
+The whole demo runs on the phones. The nurse's board starts with **Send tonight's list** and **Check who hasn't reported** (both also run by themselves at 6 PM and noon), and **Raise alerts for them** when babies are still unchecked. Tap the name at the top right to sign out and switch person.
+
+Between takes, `npm run setup-demo` prints a private `/demo` link with one **Reset** button that clears alerts and checks; `npm run setup-demo -- off` turns it off.
 
 ## Tests
 
@@ -145,9 +153,9 @@ aws ssm put-parameter --name /asha/telegram-token --type SecureString --value (R
 npm run setup-push    # once: creates the phone-notification keys in SSM
 npm run deploy        # creates everything, writes cdk-outputs.json
 npm run seed          # loads test data and creates everyone's personal link
-npm run links         # prints the personal links
-npm run setup-demo    # demo mode on: prints the laptop demo page link (QR codes + buttons)
-npm run setup-demo -- off   # demo mode off after judging
+# Sign in on the phones with the demo numbers and PINs below
+npm run setup-demo    # optional: prints a private link to a Reset page for between takes
+npm run setup-demo -- off   # turns that page off
 npm run checkin       # demo: run the 12:00 "not checked" nudge now
 npm run checkin -- escalate   # demo: run the 13:00 step (still silent → nurse alert)
 npm run set-webhook   # optional: connects the Telegram bot too
