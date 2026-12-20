@@ -40,11 +40,6 @@ export class AshaStack extends Stack {
       indexName: 'byChat',
       partitionKey: { name: 'chatId', type: AttributeType.STRING },
     });
-    // Sign-in by mobile number + PIN.
-    people.addGlobalSecondaryIndex({
-      indexName: 'byPhone',
-      partitionKey: { name: 'phone', type: AttributeType.STRING },
-    });
     // The session token the page keeps after sign-in.
     people.addGlobalSecondaryIndex({
       indexName: 'byToken',
