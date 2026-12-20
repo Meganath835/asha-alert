@@ -101,7 +101,7 @@ One Lambda function URL (`WebUrl` in `cdk-outputs.json`) serves the page and its
 | 36.5–37.5 °C, no danger sign | Safe | Closes an open alert |
 | Nurse taps **Resolved** | | Closes the alert |
 
-**The voice agent** ([`src/shared/agent.ts`](src/shared/agent.ts)): Transcribe (Hindi + English) turns the note into text; Claude (default `anthropic.claude-opus-5-5` on Claude in Amazon Bedrock) calls `get_tonight_list`, `get_baby_history`, `record_findings` and `ask_followup`. Safety rules enforced in code, not only in the prompt:
+**The voice agent** ([`src/shared/agent.ts`](src/shared/agent.ts)): Chrome's speech recognition on the phone turns the note into text as she speaks (Amazon Transcribe is the fallback for browsers without it); Claude (default `global.anthropic.claude-opus-5-5` on Amazon Bedrock) calls `get_tonight_list`, `get_baby_history`, `record_findings` and `ask_followup`. Safety rules enforced in code, not only in the prompt:
 - signs it is unsure about count as present;
 - it can never close or lower an alert (`canClose: false`);
 - if it can't tell which baby, the signs are kept and the ASHA picks the baby with one tap.
@@ -163,7 +163,7 @@ npm run set-webhook   # optional: connects the Telegram bot too
 
 Open the ASHA-1 link on an Android phone in Chrome, tap **Turn on** for notifications, then `npm run evening` to get tonight's list. Open the NURSE-1 link on a second phone (or another Chrome profile).
 
-**Voice agent model access:** in the Amazon Bedrock console, enable Claude Opus 5.5 for your account. If it isn't available to you, deploy with an open model: `npx cdk deploy -c agentModel=anthropic.claude-sonnet-5`. Transcribe and Bedrock need the paid AWS plan (the $200 credits cover a pilot many times over).
+**Voice agent model access:** in the Amazon Bedrock console, enable Claude Opus 5.5 for your account. If it isn't available to you, deploy with an open model: `npx cdk deploy -c agentModel=global.anthropic.claude-sonnet-5-5`. On the AWS free plan, Amazon Transcribe is blocked; the page uses the phone's own speech recognition instead.
 
 ### Test codes
 

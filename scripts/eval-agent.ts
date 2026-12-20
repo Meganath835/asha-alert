@@ -3,7 +3,7 @@
  * reports what matters for safety: did it catch every danger sign?
  *
  *   npm run eval-agent                      → Claude Opus 5.5 on Bedrock (needs AWS credentials)
- *   npm run eval-agent -- --model=anthropic.claude-sonnet-5
+ *   npm run eval-agent -- --model=global.anthropic.claude-sonnet-5-5
  *   npm run eval-agent -- --only=r01,r02    → a few cases
  *
  * Metrics
@@ -66,7 +66,7 @@ async function main() {
   }
 
   writeFileSync('data/agent-eval-results.json', JSON.stringify({ model: model ?? 'default', at: new Date().toISOString(), rows }, null, 1));
-  console.log(`\n\n${cases.length} notes, model ${model ?? process.env.AGENT_MODEL ?? 'anthropic.claude-opus-5-5'}\n`);
+  console.log(`\n\n${cases.length} notes, model ${model ?? process.env.AGENT_MODEL ?? 'global.anthropic.claude-opus-5-5'}\n`);
   console.log('Recall per danger sign');
   for (const [s, v] of Object.entries(perSign).sort()) console.log(`  ${s.padEnd(20)} ${v.caught}/${v.expected}`);
   const total = Object.values(perSign).reduce((a, v) => a + v.expected, 0);

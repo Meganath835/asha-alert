@@ -234,8 +234,8 @@ export class AshaStack extends Stack {
     });
 
     // Claude model for the voice agent (Claude in Amazon Bedrock). Override with
-    // -c agentModel=anthropic.claude-sonnet-5 if Opus 5.5 isn't enabled in your account.
-    const agentModel = String(this.node.tryGetContext('agentModel') ?? 'anthropic.claude-opus-5-5');
+    // -c agentModel=global.anthropic.claude-sonnet-5-5 if Opus 5.5 isn't enabled in your account.
+    const agentModel = String(this.node.tryGetContext('agentModel') ?? 'global.anthropic.claude-opus-5-5');
 
     const web = fn('Web', 'web.ts', {
       timeout: Duration.minutes(2), // transcription + agent can take ~30-60 s
@@ -267,7 +267,10 @@ export class AshaStack extends Stack {
     web.addToRolePolicy(new PolicyStatement({
       actions: ['transcribe:StartTranscriptionJob', 'transcribe:GetTranscriptionJob'], resources: ['*'],
     }));
-    web.addToRolePolicy(new PolicyStatement({ actions: ['bedrock-mantle:CreateInference'], resources: ['*'] }));
+    web.addToRolePolicy(new PolicyStatement({
+      actions: ['bedrock:InvokeModel', 'bedrock:InvokeModelWithResponseStream', 'aws-marketplace:ViewSubscriptions', 'aws-marketplace:Subscribe'],
+      resources: ['*'],
+    }));
     const webUrl = web.addFunctionUrl({ authType: FunctionUrlAuthType.NONE });
 
     // ---------- Visit deadline: silence counts as a report ----------

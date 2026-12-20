@@ -15,10 +15,11 @@
  * agent against a fixed list without touching DynamoDB.
  */
 import Anthropic from '@anthropic-ai/sdk';
-import { AnthropicBedrockMantle } from '@anthropic-ai/bedrock-sdk';
+import { AnthropicBedrock } from '@anthropic-ai/bedrock-sdk';
 import { DANGER_SIGNS, DangerSign, isDangerSign } from './signs';
 
-export const AGENT_MODEL = process.env.AGENT_MODEL ?? 'anthropic.claude-opus-5-5';
+// A cross-region inference profile: the plain model id isn't served in every region (ap-south-1 included).
+export const AGENT_MODEL = process.env.AGENT_MODEL ?? 'global.anthropic.claude-opus-5-5';
 
 export interface ListBaby {
   n: number;              // position on tonight's list
@@ -141,10 +142,25 @@ const TOOLS: Anthropic.Tool[] = [
   },
 ].map((t) => ({ ...t, strict: true }) as Anthropic.Tool);
 
-let client: AnthropicBedrockMantle | undefined;
-const getClient = () => (client ??= new AnthropicBedrockMantle({ awsRegion: process.env.BEDROCK_REGION ?? process.env.AWS_REGION }));
+let client: AnthropicBedrock | undefined;
+const getClient = () => (client ??= new AnthropicBedrock({ awsRegion: process.env.BEDROCK_REGION ?? process.env.AWS_REGION }));
 
-export async function analyzeNote(note: string, tools: AgentTools, opts: { model?: string; client?: AnthropicBedrockMantle } = {}): Promise<AgentResult> {
+// Strict tools and effort make the agent sturdier, but if this Bedrock region
+// refuses either, the note must still be read: retry once without them.
+let plainRequests = false;
+async function create(c: AnthropicBedrock, params: Anthropic.MessageCreateParamsNonStreaming): Promise<Anthropic.Message> {
+  if (!plainRequests) {
+    try { return await c.messages.create(params); } catch (e) {
+      if ((e as { status?: number }).status !== 400) throw e;
+      console.error('Bedrock refused strict tools/effort, retrying without', (e as Error).message);
+      plainRequests = true;
+    }
+  }
+  const { output_config: _drop, ...rest } = params;
+  return c.messages.create({ ...rest, tools: rest.tools?.map((t) => ({ ...t, strict: undefined }) as Anthropic.Tool) });
+}
+
+export async function analyzeNote(note: string, tools: AgentTools, opts: { model?: string; client?: AnthropicBedrock } = {}): Promise<AgentResult> {
   const c = opts.client ?? getClient();
   const result: AgentResult = { findings: [], toolCalls: [] };
   let list: ListBaby[] | undefined;
@@ -153,7 +169,7 @@ export async function analyzeNote(note: string, tools: AgentTools, opts: { model
   ];
 
   for (let turn = 0; turn < 8; turn++) {
-    const res = await c.messages.create({
+    const res = await create(c, {
       model: opts.model ?? AGENT_MODEL,
       max_tokens: 16000,
       system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],

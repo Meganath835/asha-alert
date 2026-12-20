@@ -168,11 +168,18 @@ function parseBody(event: LambdaFunctionURLEvent): Record<string, unknown> {
 
 async function personForToken(token?: string): Promise<Person | undefined> {
   if (!token || !/^[A-Za-z0-9_-]{16,64}$/.test(token)) return undefined;
-  const res = await db.send(new QueryCommand({
-    TableName: T.people, IndexName: 'byToken',
-    KeyConditionExpression: 'linkToken = :t', ExpressionAttributeValues: { ':t': token }, Limit: 1,
-  }));
-  return res.Items?.[0] as Person | undefined;
+  try {
+    const res = await db.send(new QueryCommand({
+      TableName: T.people, IndexName: 'byToken',
+      KeyConditionExpression: 'linkToken = :t', ExpressionAttributeValues: { ':t': token }, Limit: 1,
+    }));
+    return res.Items?.[0] as Person | undefined;
+  } catch (e) {
+    // Right after a deploy DynamoDB may still be building the index ("backfilling").
+    // The People table is small, so look the token up directly until it's ready.
+    if ((e as Error).name !== 'ValidationException') throw e;
+    return (await allPeople()).find((p) => p.linkToken === token);
+  }
 }
 
 // ---------- ASHA: tonight's list ----------
