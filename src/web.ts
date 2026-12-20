@@ -27,6 +27,7 @@ import { db, Person, T } from './shared/db';
 import { Lang, local, toLang } from './shared/i18n';
 import { Alert, babyLabel, getBaby, getPerson, getVillage, langOf, openAlertForBaby } from './shared/alerts';
 import { allPeople, MUST_CHECK, nurseCalling } from './shared/checkin';
+import { demoAllowed, demoState, resetDemo, runCheckin, runEvening } from './shared/demo';
 import { latestPlan, recordCheck, supervisorAction } from './shared/escalation';
 import { addSubscription, getVapid } from './shared/push';
 import { Baby, rankBabies } from './shared/ranking';
@@ -53,6 +54,7 @@ const STATIC: Record<string, [string, string]> = {
   '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],
   '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
+  '/demo': ['demo.html', 'text/html; charset=utf-8'],
 };
 
 export async function handler(event: LambdaFunctionURLEvent): Promise<Res> {
@@ -68,6 +70,18 @@ export async function handler(event: LambdaFunctionURLEvent): Promise<Res> {
       };
     }
     if (!p.startsWith('/api/')) return { statusCode: 404, body: 'not found' };
+
+    // ---- Demo controls: only with the demo key, and only while demo mode is on ----
+    if (p.startsWith('/api/demo/')) {
+      if (!(await demoAllowed(event.headers['x-demo-key']))) return json(403, { error: 'Demo mode is off or the key is wrong' });
+      const base = `https://${event.headers.host ?? event.requestContext.domainName}`;
+      if (method === 'GET' && p === '/api/demo/state') return json(200, await demoState(base));
+      if (method === 'POST' && p === '/api/demo/evening') return json(200, await runEvening());
+      if (method === 'POST' && p === '/api/demo/checkin') return json(200, await runCheckin('NUDGE'));
+      if (method === 'POST' && p === '/api/demo/escalate') return json(200, await runCheckin('ESCALATE'));
+      if (method === 'POST' && p === '/api/demo/reset') return json(200, await resetDemo());
+      return json(404, { error: 'not found' });
+    }
 
     const me = await personForToken(event.headers['x-token']);
     if (!me) return json(401, { error: 'Unknown link. Ask your supervisor for your personal link.' });
