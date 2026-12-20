@@ -168,7 +168,7 @@ const W = {
     pushOn: 'सूचना चालू है', pushBlocked: 'सूचना बंद है। ब्राउज़र की सेटिंग में इस साइट के लिए सूचना चालू करें।',
     tonight: 'कल की सूची', coldest: 'आज रात सबसे कम', closedIn: m => `${m} मिनट में बंद`, play: 'आवाज़ सुनें', noList: 'अभी कोई सूची नहीं। शाम 6 बजे सूची आएगी।',
     warm: 'गर्म', cold: 'छूने पर ठंडा', very: 'बहुत ठंडा', temp: 'तापमान, जैसे 36.5', send: 'भेजें',
-    days: 'दिन', more: n => `और शिशु (${n})`, mic: 'बोलकर बताएँ', stop: 'रोकें', listening: 'सुन रहे हैं… बोलें, फिर रोकें दबाएँ',
+    days: 'दिन', more: n => `और शिशु (${n})`, mic: 'बोलकर बताएँ', stop: 'रोकें', listening: 'सुन रहे हैं… बोलें, फिर भेजें दबाएँ',
     thinking: 'समझ रहे हैं…', heard: 'आपने कहा', type: 'या यहाँ लिखें', analyze: 'भेजें', close: 'ठीक है',
     whichBaby: 'यह किस शिशु के बारे में है?', nothing: 'कोई ख़तरे का संकेत नहीं मिला। अगर कुछ ग़लत लगे तो बटन दबाएँ।',
     agentErr: 'समझ नहीं पाए। कृपया बटन दबाकर बताएँ।',
@@ -197,7 +197,7 @@ const W = {
     pushOn: 'Notifications on', pushBlocked: 'Notifications are blocked. Allow them for this site in browser settings.',
     tonight: "Tomorrow's list", coldest: 'Coldest tonight', closedIn: m => `Closed in ${m} min`, play: 'Play voice note', noList: 'No list yet. It arrives at 6 PM.',
     warm: 'Warm', cold: 'Cold to touch', very: 'Very cold', temp: 'Temperature, e.g. 36.5', send: 'Send',
-    days: 'days', more: n => `More babies (${n})`, mic: 'Speak', stop: 'Stop', listening: 'Listening… speak, then tap Stop',
+    days: 'days', more: n => `More babies (${n})`, mic: 'Speak', stop: 'Stop', listening: 'Listening… speak, then tap Send',
     thinking: 'Understanding…', heard: 'You said', type: 'or type here', analyze: 'Send', close: 'OK',
     whichBaby: 'Which baby is this about?', nothing: 'No danger sign heard. If something is wrong, tap a button.',
     agentErr: "Couldn't understand. Please tap a button instead.",
@@ -531,9 +531,12 @@ document.addEventListener('click', async (ev) => {
       await refresh(); return;
     }
     if (act === 'mic') return toggleMic();
-    if (act === 'sheet-close') return closeSheet();
+    if (act === 'sheet-close') { discard = true; return closeSheet(); }
     if (act === 'sheet-text') {
-      const text = $('#noteText').value.trim(); if (!text) return;
+      const text = $('#noteText') ? $('#noteText').value.trim() : '';
+      const recording = rec && rec.state === 'recording';
+      if (!text) { if (recording) rec.stop(); return; } // Send while recording = stop and send the voice note
+      if (recording) { discard = true; rec.stop(); }    // she typed instead: send the text, drop the audio
       return sendVoice({ text });
     }
     if (act === 'pick') {
@@ -555,7 +558,7 @@ function afterCheck(r) {
 }
 
 // ---------- Voice note ----------
-let rec = null, chunks = [], stopTimer = null;
+let rec = null, chunks = [], stopTimer = null, discard = false;
 async function toggleMic() {
   if (rec && rec.state === 'recording') { rec.stop(); return; }
   openSheet(`<h3>${ic('mic')}${esc(say('listening'))}</h3>
@@ -567,14 +570,14 @@ async function toggleMic() {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((m) => MediaRecorder.isTypeSupported(m)) || '';
     rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-    chunks = [];
+    chunks = []; discard = false;
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     rec.onstop = async () => {
       clearTimeout(stopTimer);
       stream.getTracks().forEach((t) => t.stop());
       $('#mic') && ($('#mic').classList.remove('rec'), $('#mic').lastElementChild.textContent = say('mic'), $('#mic svg').outerHTML = ic('mic'));
       const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
-      if (blob.size < 1500) return;
+      if (discard || blob.size < 1500) { discard = false; return; }
       const b64 = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
       sendVoice({ audio: b64, mime: blob.type });
     };
