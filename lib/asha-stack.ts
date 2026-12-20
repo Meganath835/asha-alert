@@ -5,7 +5,7 @@ import { Architecture, FunctionUrlAuthType, Runtime } from 'aws-cdk-lib/aws-lamb
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
-import { Rule, Schedule } from 'aws-cdk-lib/aws-events';
+import { Rule, RuleTargetInput, Schedule } from 'aws-cdk-lib/aws-events';
 import { LambdaFunction } from 'aws-cdk-lib/aws-events-targets';
 import {
   Choice, Condition, DefinitionBody, IntegrationPattern, JsonPath, LogLevel, StateMachine, TaskInput, Timeout,
@@ -267,6 +267,24 @@ export class AshaStack extends Stack {
     }));
     web.addToRolePolicy(new PolicyStatement({ actions: ['bedrock-mantle:CreateInference'], resources: ['*'] }));
     const webUrl = web.addFunctionUrl({ authType: FunctionUrlAuthType.NONE });
+
+    // ---------- Visit deadline: silence counts as a report ----------
+    // 12:00 IST nudge the ASHA about top-ranked babies with no report;
+    // 13:00 IST anything still silent becomes an alert starting at the nurse.
+    const checkin = fn('Checkin', 'checkin.ts', { timeout: Duration.minutes(2) });
+    checkin.addEnvironment('STATE_MACHINE_ARN', machine.stateMachineArn);
+    checkin.addToRolePolicy(readToken);
+    for (const t of [people, villages, babies, plans, alerts]) t.grantReadWriteData(checkin);
+    machine.grantStartExecution(checkin);
+    new Rule(this, 'CheckinNudge', {
+      schedule: Schedule.cron({ minute: '30', hour: '6' }),
+      targets: [new LambdaFunction(checkin, { event: RuleTargetInput.fromObject({ phase: 'NUDGE' }) })],
+    });
+    new Rule(this, 'CheckinEscalate', {
+      schedule: Schedule.cron({ minute: '30', hour: '7' }),
+      targets: [new LambdaFunction(checkin, { event: RuleTargetInput.fromObject({ phase: 'ESCALATE' }) })],
+    });
+    new CfnOutput(this, 'CheckinFunction', { value: checkin.functionName });
 
     new CfnOutput(this, 'WebUrl', { value: webUrl.url });
     new CfnOutput(this, 'StateMachine', { value: machine.stateMachineArn });

@@ -2,7 +2,7 @@
   "name": "asha-alert",
   "version": "0.1.0",
   "private": true,
-  "description": "Cold-wave newborn alert system for ASHA workers (web page + phone notifications + voice agent, on AWS)",
+  "description": "Godh: cold-night newborn alerts for ASHA workers. The coldest babies rise to the top; silence counts as a report.",
   "scripts": {
     "build": "tsc --noEmit",
     "synth": "cdk synth",
@@ -15,7 +15,8 @@
     "test": "node --import tsx --test test/*.test.ts",
     "links": "tsx scripts/links.ts",
     "setup-push": "tsx scripts/setup-push.ts",
-    "eval-agent": "tsx scripts/eval-agent.ts"
+    "eval-agent": "tsx scripts/eval-agent.ts",
+    "checkin": "tsx scripts/run-checkin.ts"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.145",

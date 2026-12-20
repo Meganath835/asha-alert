@@ -35,6 +35,8 @@ export interface Plan {
   script?: string;      // the evening voice-note text, for the page's play button
   scriptLang?: 'hi' | 'en';
   forecast?: Record<string, { minC: number | null; level: string }>;
+  /** Top-ranked babies with no report by the visit deadline (see checkin.ts). */
+  unchecked?: Record<string, { nudgedAt: string; callingBy?: string; alertId?: string }>;
 }
 
 export async function latestPlan(ashaId: string): Promise<Plan | undefined> {
@@ -154,7 +156,7 @@ export async function recordCheck(input: CheckInput): Promise<CheckResult> {
     : { severity: sev, action: 'WATCH_STARTED', alertId, message: a.watchStarted(label, what, waits()[0]) };
 }
 
-async function startAlert(input: CheckInput & { signs: string[] }, sev: Severity, babyId: string, now: string) {
+export async function startAlert(input: CheckInput & { signs: string[] }, sev: Severity | 'NO_REPORT', babyId: string, now: string) {
   const alert: Alert = {
     id: randomUUID(),
     babyId,
@@ -166,12 +168,12 @@ async function startAlert(input: CheckInput & { signs: string[] }, sev: Severity
     lastTempC: input.tempC,
     lastAt: now,
     notified: [],
-    startedAs: sev === 'URGENT' ? 'URGENT' : 'WATCH',
+    startedAs: sev === 'URGENT' ? 'URGENT' : sev === 'NO_REPORT' ? 'NO_REPORT' : 'WATCH',
     signs: input.signs.length ? input.signs : undefined,
     handoverHi: input.handoverHi,
     handoverEn: input.handoverEn,
     events: [{
-      at: now, kind: sev === 'URGENT' ? 'URGENT' : 'WATCH', by: input.asha.id,
+      at: now, kind: sev === 'URGENT' ? 'URGENT' : sev === 'NO_REPORT' ? 'NO_REPORT' : 'WATCH', by: input.asha.id,
       tempC: input.tempC, signs: input.signs.length ? input.signs : undefined, note: input.note,
     }],
   };
@@ -180,7 +182,7 @@ async function startAlert(input: CheckInput & { signs: string[] }, sev: Severity
   const exec = await sfn.send(new StartExecutionCommand({
     stateMachineArn: process.env.STATE_MACHINE_ARN,
     name: `${babyId}-${now.replace(/[^0-9]/g, '').slice(0, 14)}-${alert.id.slice(0, 8)}`,
-    input: JSON.stringify({ alertId: alert.id, startLevel: sev === 'URGENT' ? 2 : 1 }),
+    input: JSON.stringify({ alertId: alert.id, startLevel: sev === 'WATCH' ? 1 : 2 }),
   }));
   await db.send(new UpdateCommand({
     TableName: T.alerts, Key: { id: alert.id },
@@ -231,7 +233,11 @@ export async function notifyLevel(alertId: string, level: 2 | 3): Promise<boolea
   };
   await sendToPeople([target], (lang) =>
     (level === 2 ? A[lang].alertNurse(alertInfo(c, lang)) : A[lang].alertPhc(alertInfo(c, lang))) + extra(lang),
-  { title: level === 2 ? '🚨 Cold baby — nurse needed' : '🚨🚨 Health centre needed', url: `/#alert-${alertId}`, tag: `alert-${alertId}`, urgent: true });
+  {
+    title: c.alert.startedAs === 'NO_REPORT'
+      ? (level === 2 ? 'Baby not checked — nurse needed' : 'Baby still not checked — health centre needed')
+      : (level === 2 ? 'Cold baby — nurse needed' : 'Cold baby — health centre needed'),
+    url: `/#alert-${alertId}`, tag: `alert-${alertId}`, urgent: true });
 
   const aLang = langOf(c.asha);
   await sendToPeople([c.asha], () =>

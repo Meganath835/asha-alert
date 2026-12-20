@@ -1,4 +1,8 @@
-# ASHA Newborn Cold-Alert
+# Godh (गोद)
+
+**The coldest babies rise to the top. Silence counts as a report.**
+
+*Godh* means "lap" in Hindi: skin-to-skin in the mother's lap is the first treatment for a cold newborn.
 
 Cold waves can push healthy newborns into dangerous hypothermia, and the day 14–42 period has no planned home visit. ASHA workers already juggle several apps, so this system adds **no app to install**:
 
@@ -8,6 +12,8 @@ Cold waves can push healthy newborns into dangerous hypothermia, and the day 14�
 4. Or she **speaks a voice note** in her own words. A Claude agent on Amazon Bedrock picks out the newborn danger signs, matches the baby, and writes the nurse's handover. **It can only raise risk, never lower it or close an alert.**
 5. **Very cold or any danger sign → the nurse is alerted at once.** Cold to touch → warming steps and a recheck timer; the nurse is alerted only if the baby is still cold. No answer → health centre.
 6. The nurse sees a **live board** with countdowns and taps **I'm going** / **Resolved**. An alert closes **only on a safe reading or the nurse's tap**.
+7. **Silence counts as a report.** At the visit deadline (12:00) any top-3 baby with no report gets the ASHA a nudge and shows as **UNCHECKED** on the nurse's board with **I'll call her**. Still nothing at 13:00 → a normal alert starting at the nurse. Most alert systems wait for someone to say a baby is cold; Godh also notices when nobody says anything.
+8. **Tonight's cold map.** The nurse's board opens with her villages, coldest first, and how many top-ranked babies in each have been checked, so she can plan before anything goes wrong.
 
 Built on AWS: EventBridge, Lambda, Step Functions, DynamoDB, Polly, Transcribe, Claude in Amazon Bedrock, S3. Telegram still works as an extra channel.
 
@@ -130,6 +136,8 @@ npm run setup-push    # once: creates the phone-notification keys in SSM
 npm run deploy        # creates everything, writes cdk-outputs.json
 npm run seed          # loads test data and creates everyone's personal link
 npm run links         # prints the personal links
+npm run checkin       # demo: run the 12:00 "not checked" nudge now
+npm run checkin -- escalate   # demo: run the 13:00 step (still silent → nurse alert)
 npm run set-webhook   # optional: connects the Telegram bot too
 ```
 
