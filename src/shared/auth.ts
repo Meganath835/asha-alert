@@ -6,7 +6,7 @@
  * the page keeps on that phone.
  */
 import { randomBytes, scryptSync, timingSafeEqual } from 'crypto';
-import { QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { ScanCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { db, Person, T } from './db';
 
 const MAX_FAILS = 5;
@@ -35,11 +35,17 @@ export async function login(phoneRaw: unknown, pinRaw: unknown): Promise<LoginRe
   const pin = String(pinRaw ?? '');
   if (phone.length !== 10 || !/^\d{4}$/.test(pin)) return { ok: false, error: 'BAD_INPUT' };
 
-  const res = await db.send(new QueryCommand({
-    TableName: T.people, IndexName: 'byPhone',
-    KeyConditionExpression: 'phone = :p', ExpressionAttributeValues: { ':p': phone }, Limit: 1,
-  }));
-  const person = res.Items?.[0] as Person | undefined;
+  // The People table is small (one block's ASHAs and nurses), so a filtered scan
+  // is enough. A real rollout would add a phone index in a separate deploy.
+  let person: Person | undefined;
+  let start: Record<string, unknown> | undefined;
+  do {
+    const res = await db.send(new ScanCommand({
+      TableName: T.people, FilterExpression: 'phone = :p', ExpressionAttributeValues: { ':p': phone }, ExclusiveStartKey: start,
+    }));
+    person = res.Items?.[0] as Person | undefined;
+    start = res.LastEvaluatedKey;
+  } while (!person && start);
   // Same answer for an unknown number and a wrong PIN, so numbers can't be probed.
   if (!person) return { ok: false, error: 'WRONG' };
 
