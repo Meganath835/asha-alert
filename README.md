@@ -3,7 +3,7 @@
 Cold waves can push healthy newborns into dangerous hypothermia, and the day 14–42 period has no planned home visit. ASHA workers already juggle several apps, so this system adds **no new app**:
 
 1. **Every evening** it checks tomorrow's forecast for each village.
-2. It sends each ASHA **one Hindi voice note** on Telegram naming which babies to see first.
+2. It sends each ASHA **one voice note** on Telegram naming which babies to see first (Hindi, English or Tamil).
 3. The ASHA **replies with one number**: the baby's temperature.
 4. A reading **below 35.5 °C** escalates automatically: ASHA → nurse (ANM) → health centre. The alert **closes only when a safe reading arrives**.
 
@@ -17,21 +17,62 @@ Built on AWS: EventBridge, Lambda, Step Functions, Polly, DynamoDB.
 
 *Editable source: [docs/architecture.svg](docs/architecture.svg).*
 
+## Build phases
+
+The project was built in 7 phases over 4 days (17–20 Dec 2026). Each phase ends with something you can try on a phone. The full checklist is in [docs/PROGRESS.md](docs/PROGRESS.md).
+
+| # | Phase | What it delivers | Main AWS pieces | Status |
+|---|---|---|---|---|
+| 0 | **Setup** | AWS account (IAM user, MFA, $5 budget alert), AWS CLI, Telegram bot from @BotFather, token stored safely | IAM, Budgets, SSM Parameter Store | ✅ |
+| 1 | **Foundation** | The bot answers from AWS: `/start`, `/join ASHA-1`, `/whoami`. Database with test villages, workers and babies | CDK, DynamoDB, Lambda + function URL | ✅ |
+| 2 | **Evening voice alert** | Every day at 6 PM: tomorrow's forecast per village → babies ranked by risk → voice note + numbered list to each ASHA. Hindi, Tamil and English (`/lang`) | EventBridge, Lambda, Polly, Open-Meteo | ✅ |
+| 3 | **Replies & escalation** | ASHA replies with a temperature (°C or °F, `2 36.5`, Hindi/Tamil digits). Below 35.5 °C: warming steps now, then nurse → health centre if no safe reading. A safe reading closes it | Step Functions (task tokens), Lambda | ✅ |
+| 4 | **Polish** | Duplicate-message guard, error handling, logs, `/alerts`, cost check ($0.06 so far) | DynamoDB TTL, CloudWatch Logs | ✅ |
+| 5 | **Testing** | Automated tests against the live bot: every escalation level, two cold babies at once, 35.5 °C boundary, fake requests, weather API down. One bug found and fixed | `npm run simulate -- --test-…` | ✅ |
+| 6 | **Demo** | Architecture diagram, recorded demo, final cost check | — | 🟡 In progress |
+
+### How each phase builds on the last
+
+```
+Phase 1  Bot ⇄ Lambda ⇄ DynamoDB              "the pipes work"
+Phase 2  + EventBridge → forecast → Polly      "the system talks first"
+Phase 3  + replies → Step Functions            "the system acts on answers"
+Phase 4  + guards, logs, commands              "safe to leave running"
+Phase 5  + automated tests on live AWS         "proven to work"
+Phase 6  + diagram, demo                       "ready to present"
+```
+
 ## Project structure
 
 ```
 asha-alert/
-├── bin/app.ts              CDK entry point (stack name, region)
-├── lib/asha-stack.ts       All AWS resources: tables, Lambdas, URL
+├── bin/app.ts                 CDK entry point (stack name, region)
+├── lib/asha-stack.ts          All AWS resources: tables, Lambdas, schedule, state machine
 ├── src/
-│   ├── webhook.ts          Telegram webhook: /start, /join, /whoami, replies
+│   ├── webhook.ts             Telegram webhook: commands, routing, duplicate guard   (Phase 1)
+│   ├── evening.ts             6 PM job: forecast → rank → voice note + list           (Phase 2)
+│   ├── readings.ts            Temperature replies: which baby, advice, start/close    (Phase 3)
+│   ├── escalate.ts            Step Functions steps: notify, save token, close         (Phase 3)
 │   └── shared/
-│       ├── db.ts           DynamoDB client + table names
-│       └── telegram.ts     Bot token from SSM, sending messages
+│       ├── db.ts              DynamoDB client + table names
+│       ├── telegram.ts        Bot token from SSM, send text / voice
+│       ├── forecast.ts        Open-Meteo forecast + cold levels                       (Phase 2)
+│       ├── ranking.ts         Risk score per baby                                     (Phase 2)
+│       ├── message.ts         Builds the voice script and text list                   (Phase 2)
+│       ├── voice.ts           Amazon Polly (Kajal, Hindi / Indian English)            (Phase 2)
+│       ├── i18n.ts            All bot wording: Hindi, Tamil, English                  (Phase 2)
+│       ├── i18n-alerts.ts     Reply + alert wording in all 3 languages                (Phase 3)
+│       ├── thermo.ts          Temperature thresholds + reply parser                   (Phase 3)
+│       └── alerts.ts          Alert storage, context, closing logic                   (Phase 3)
 ├── scripts/
-│   ├── seed.ts             Test villages, workers and babies
-│   └── set-webhook.ts      Points the Telegram bot at the Lambda
-└── docs/PROGRESS.md        Phase-by-phase checklist
+│   ├── seed.ts                Test villages, workers and babies
+│   ├── set-webhook.ts         Points the Telegram bot at the Lambda
+│   ├── run-evening.ts         Run the evening alert now (`npm run evening`)
+│   └── simulate.ts            Send messages as a user + automated tests                (Phase 5)
+└── docs/
+    ├── PROGRESS.md            Phase-by-phase checklist
+    ├── architecture.png       Diagram for slides
+    └── architecture.svg       Diagram source (editable)
 ```
 
 ## Prerequisites
