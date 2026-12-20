@@ -6,6 +6,7 @@
  */
 import { readFileSync } from 'fs';
 import { randomBytes } from 'crypto';
+import { hashPin } from '../src/shared/auth';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 
@@ -23,6 +24,15 @@ const people = [
   { id: 'ASHA-2', role: 'ASHA', name: 'Rekha', nameHi: 'रेखा', nameTa: 'ரேகா', lang: 'hi', nurseId: 'NURSE-1', phcId: 'PHC-1' },
   { id: 'ASHA-3', role: 'ASHA', name: 'Lakshmi', nameHi: 'लक्ष्मी', nameTa: 'லட்சுமி', lang: 'ta', nurseId: 'NURSE-1', phcId: 'PHC-1' },
 ];
+
+// Demo sign-in: mobile number + PIN for each person.
+const LOGINS: Record<string, { phone: string; pin: string }> = {
+  'ASHA-1': { phone: '9000000001', pin: '1111' },
+  'ASHA-2': { phone: '9000000002', pin: '2222' },
+  'ASHA-3': { phone: '9000000003', pin: '3333' },
+  'NURSE-1': { phone: '9000000004', pin: '4444' },
+  'PHC-1': { phone: '9000000005', pin: '5555' },
+};
 
 const villages = [
   { id: 'V1', name: 'Rampur', nameHi: 'रामपुर', nameTa: 'ராம்பூர்', lat: 27.30, lon: 81.12, ashaId: 'ASHA-1' },
@@ -57,6 +67,8 @@ async function main() {
         ...(existing?.lang ? { lang: existing.lang } : {}),
         // Personal link for the web page. Kept if it exists so links already sent still work.
         linkToken: existing?.linkToken ?? randomBytes(18).toString('base64url'),
+        // Demo sign-in (fictional numbers, never called or messaged): see LOGINS below.
+        ...(() => { const l = LOGINS[p.id]; if (!l) return {}; const h = hashPin(l.pin); return { phone: l.phone, pinHash: h.hash, pinSalt: h.salt, pinFails: 0 }; })(),
         ...(existing?.pushSubs ? { pushSubs: existing.pushSubs } : {}),
       },
     }));

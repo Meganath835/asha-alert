@@ -68,6 +68,17 @@ export async function pushTo(person: Person | undefined, msg: PushMessage): Prom
   return sent;
 }
 
+/** Forget this phone's subscription for everyone (it signed out, or someone else signed in on it). */
+export async function removeEndpoint(endpoint: string, people: Person[]) {
+  for (const p of people) {
+    if (!p.pushSubs?.some((s) => s.endpoint === endpoint)) continue;
+    await db.send(new UpdateCommand({
+      TableName: T.people, Key: { id: p.id },
+      UpdateExpression: 'SET pushSubs = :s', ExpressionAttributeValues: { ':s': p.pushSubs.filter((s) => s.endpoint !== endpoint) },
+    }));
+  }
+}
+
 export async function addSubscription(person: Person, sub: PushSub) {
   const subs = (person.pushSubs ?? []).filter((s) => s.endpoint !== sub.endpoint);
   subs.push({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } });

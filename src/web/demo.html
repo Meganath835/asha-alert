@@ -25,7 +25,7 @@
   header .tag { font-size: 14px; color: var(--ink-2); }
   header .spacer { flex: 1; }
   header .live { font-size: 14px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
-  main { max-width: 1280px; margin: 0 auto; padding: 32px; display: grid; grid-template-columns: 360px 1fr; gap: 32px; align-items: start; }
+  main { max-width: 520px; margin: 0 auto; padding: 32px; }
   h2 { font-size: 14px; font-weight: 500; color: var(--ink-2); margin: 0 0 12px; }
   .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 8px; }
   .step { display: grid; grid-template-columns: 32px 1fr; gap: 4px 12px; padding: 16px 12px; border-bottom: 1px solid var(--line); }
@@ -52,19 +52,6 @@
   .stats { display: flex; gap: 24px; padding: 16px 12px 8px; }
   .stat .v { font-size: 28px; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
   .stat .l { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
-  .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 16px; }
-  .person { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .person.lead { border-color: rgba(31,78,95,.35); }
-  .person .qr { background: var(--card); border-radius: 8px; aspect-ratio: 1; }
-  .person .qr svg { width: 100%; height: 100%; display: block; }
-  .person .who { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .person .name { font-weight: 500; font-size: 18px; }
-  .person .role { font-size: 14px; color: var(--muted); }
-  .person .meta { font-size: 14px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: #c9bfb1; flex: none; }
-  .dot.on { background: var(--ok); }
-  .person .row { display: flex; gap: 8px; }
-  .person .row .btn { margin: 0; white-space: nowrap; text-decoration: none; color: var(--ink); height: 36px; padding: 0 12px; font-size: 14px; flex: 1; justify-content: center; }
   .note { font-size: 14px; color: var(--ink-2); margin: 16px 4px 0; }
   .off { max-width: 520px; margin: 96px auto; padding: 0 32px; color: var(--ink-2); }
   .off h2 { font-size: 23px; color: var(--ink); font-weight: 500; }
@@ -74,7 +61,7 @@
 <body>
 <header>
   <h1><span class="mark" aria-hidden="true"></span>Godh</h1>
-  <span class="tag">Demo controls</span>
+  <span class="tag">Demo reset</span>
   <span class="spacer"></span>
   <span class="live" id="live"></span>
 </header>
@@ -108,13 +95,6 @@ async function api(path, post) {
   return body;
 }
 
-const ROLE = { ASHA: 'ASHA worker', NURSE: 'Nurse', PHC: 'Health centre' };
-const STEPS = [
-  { id: 'evening', n: 1, title: "Send tomorrow's list", text: 'The 6 PM job: forecast, ranking and the Hindi voice note. Every ASHA phone buzzes', icon: 'moon', label: 'Send list' },
-  { id: 'checkin', n: 2, title: 'Run the noon check', text: 'Top babies with no report: the ASHA is reminded, the nurse sees them as not checked', icon: 'clock', label: 'Run noon check' },
-  { id: 'escalate', n: 3, title: 'Run the 1 PM check', text: 'Babies still not checked become alerts that start at the nurse', icon: 'alert', label: 'Escalate silence' },
-];
-
 function summary(id, r) {
   if (id === 'evening') return `List for ${r.forDate || 'tomorrow'} sent`;
   if (id === 'reset') return `Cleared ${r.alerts} alerts and ${r.readings} checks`;
@@ -124,35 +104,21 @@ function summary(id, r) {
 
 function render() {
   if (!state) return;
-  const lead = new Set(['ASHA-1', 'NURSE-1']);
   root.innerHTML = `<main>
     <section>
-      <h2>Run the demo</h2>
+      <h2>Between takes</h2>
       <div class="panel">
         <div class="stats">
           <div class="stat"><div class="v">${state.openAlerts}</div><div class="l">open alerts</div></div>
           <div class="stat"><div class="v">${state.checked}</div><div class="l">babies checked</div></div>
           <div class="stat"><div class="v">${esc(state.listDate ? state.listDate.slice(5) : '—')}</div><div class="l">list date</div></div>
         </div>
-        ${STEPS.map((s) => `<div class="step"><span class="n">${s.n}</span><b>${esc(s.title)}</b><p>${esc(s.text)}</p>
-          <button class="btn ${s.n === 1 ? 'primary' : 'ghost'}" data-run="${s.id}">${ic(s.icon)}${esc(s.label)}</button>
-          ${results[s.id] ? `<div class="result ${results[s.id].cls}">${esc(results[s.id].text)}</div>` : ''}</div>`).join('')}
         <div class="step"><span class="n">${ic('reset')}</span><b>Reset for another take</b><p>Stops every escalation and clears alerts and checks. People, babies and phone setups stay</p>
           <button class="btn quiet" data-run="reset">${ic('reset')}Reset</button>
           ${results.reset ? `<div class="result ${results.reset.cls}">${esc(results.reset.text)}</div>` : ''}</div>
       </div>
+      <p class="note">Everything else happens on the phones: sign in with the demo number and PIN, then the nurse's board has <b>Send tonight's list</b> and <b>Check who hasn't reported</b>.</p>
       <p class="note">Turn demo mode off after judging: <code>npm run setup-demo -- off</code></p>
-    </section>
-    <section>
-      <h2>Set up a phone: scan its code with the camera, open in Chrome, tap Turn on, then Add to Home screen</h2>
-      <div class="people">${state.people.map((p) => `<article class="person${lead.has(p.id) ? ' lead' : ''}">
-        <div class="qr">${p.qr}</div>
-        <div class="who"><span class="name">${esc(p.name)}</span><span class="role">${esc(ROLE[p.role] || p.role)}</span></div>
-        <div class="meta"><span class="dot${p.pushOn ? ' on' : ''}"></span>${p.pushOn ? 'Notifications on' : 'Notifications not set up'}</div>
-        <div class="row">
-          <button class="btn ghost" data-copy="${esc(p.link)}">${ic('copy')}Copy</button>
-          <a class="btn ghost" href="${esc(p.link)}" target="_blank" rel="noopener">${ic('open')}Open</a>
-        </div></article>`).join('')}</div>
     </section></main>`;
 }
 
@@ -169,8 +135,6 @@ async function load() {
 }
 
 document.addEventListener('click', async (ev) => {
-  const copy = ev.target.closest('[data-copy]');
-  if (copy) { await navigator.clipboard.writeText(copy.dataset.copy); copy.lastChild.textContent = 'Copied'; return; }
   const run = ev.target.closest('[data-run]');
   if (!run) return;
   const id = run.dataset.run;

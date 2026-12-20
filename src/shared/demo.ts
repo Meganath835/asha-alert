@@ -1,29 +1,21 @@
 /**
- * Demo control page (/demo?k=...), for recording the video and live judging.
+ * Demo reset (/demo?k=...): clears alerts and checks between takes.
  *
  * Off unless the SSM SecureString /asha/demo exists (created by
- * `npm run setup-demo`, removed by `npm run setup-demo -- off`). Anyone with
- * the demo key can sign in as anyone, so turn it off after the demo.
- *
- * It shows a QR code per person (scan with the phone camera instead of
- * copying links) and three buttons: send tonight's list, run the noon check,
- * and reset alerts for another take.
+ * `npm run setup-demo`, removed by `npm run setup-demo -- off`). It shows no
+ * people, links or codes: everyone signs in with their mobile number and PIN.
  */
 import { timingSafeEqual } from 'crypto';
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
-import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
 import { SFNClient, StopExecutionCommand } from '@aws-sdk/client-sfn';
 import { DeleteCommand, QueryCommand, ScanCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
-import * as QRCode from 'qrcode';
-import { db, Person, T } from './db';
-import { local } from './i18n';
+import { db, T } from './db';
 import { Alert } from './alerts';
 import { allPeople } from './checkin';
 import { latestPlan } from './escalation';
 
 export const DEMO_PARAM = '/asha/demo';
 const ssm = new SSMClient({});
-const lambda = new LambdaClient({});
 const sfn = new SFNClient({});
 
 // Re-read at most once a minute, so `setup-demo -- off` takes effect quickly.
@@ -46,41 +38,16 @@ export async function demoAllowed(given?: string): Promise<boolean> {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-const ORDER: Record<string, number> = { ASHA: 0, NURSE: 1, PHC: 2 };
-
-/** Everyone, with their personal link and a QR code of it. */
-export async function demoState(base: string) {
-  const people = (await allPeople())
-    .filter((p) => p.linkToken)
-    .sort((a, b) => (ORDER[a.role] - ORDER[b.role]) || a.id.localeCompare(b.id));
-  const cards = await Promise.all(people.map(async (p: Person) => {
-    const link = `${base}/?t=${p.linkToken}`;
-    return {
-      id: p.id, role: p.role, name: local(p, 'name', 'en'), nameLocal: local(p, 'name', p.lang ?? 'hi'),
-      lang: p.lang ?? 'hi', pushOn: Boolean(p.pushSubs?.length), link,
-      qr: await QRCode.toString(link, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#1f1b16', light: '#fdfbf7' } }),
-    };
-  }));
-  const open = await openAlerts();
-  const plans = await Promise.all(people.filter((p) => p.role === 'ASHA').map((p) => latestPlan(p.id)));
+/** What the reset page shows: how much there is to clear. */
+export async function demoState() {
+  const ashas = (await allPeople()).filter((p) => p.role === 'ASHA');
+  const plans = await Promise.all(ashas.map((p) => latestPlan(p.id)));
   return {
-    people: cards,
-    openAlerts: open.length,
+    openAlerts: (await openAlerts()).length,
     listDate: plans.filter(Boolean).map((p) => p!.date).sort().pop() ?? null,
     checked: plans.reduce((n, p) => n + Object.keys(p?.readings ?? {}).length, 0),
   };
 }
-
-async function invoke(fn: string | undefined, payload: unknown) {
-  if (!fn) throw new Error('Function not configured');
-  const res = await lambda.send(new InvokeCommand({ FunctionName: fn, Payload: Buffer.from(JSON.stringify(payload)) }));
-  const body = Buffer.from(res.Payload ?? []).toString();
-  if (res.FunctionError) throw new Error(body.slice(0, 300));
-  return JSON.parse(body || '{}');
-}
-
-export const runEvening = () => invoke(process.env.EVENING_FUNCTION, {});
-export const runCheckin = (phase: 'NUDGE' | 'ESCALATE') => invoke(process.env.CHECKIN_FUNCTION, { phase, anyDate: true });
 
 async function openAlerts(): Promise<Alert[]> {
   const res = await db.send(new QueryCommand({

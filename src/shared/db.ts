@@ -29,6 +29,12 @@ export interface Person {
   phcId?: string;
   /** Secret part of the person's personal link (opens the web page signed in). */
   linkToken?: string;
+  /** Sign-in: mobile number (last 10 digits) and a 4-digit PIN, stored only as a scrypt hash. */
+  phone?: string;
+  pinHash?: string;
+  pinSalt?: string;
+  pinFails?: number;
+  pinLockedUntil?: string;
   /** Web Push subscriptions, one per browser that tapped "Allow notifications". */
   pushSubs?: PushSub[];
 }

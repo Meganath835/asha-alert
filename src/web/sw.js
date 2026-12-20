@@ -12,8 +12,8 @@ self.addEventListener('push', (event) => {
       renotify: Boolean(msg.tag),
       requireInteraction: Boolean(msg.urgent),
       vibrate: msg.urgent ? [300, 120, 300, 120, 600] : [200],
-      icon: '/icon.svg',
-      badge: '/icon.svg',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
       data: { url: msg.url || '/' },
     });
     // Tell open pages to refresh right away.

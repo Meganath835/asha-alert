@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#f7f4ee">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Godh">
 <title>Godh</title>
 <style>
   /* Godh. Direction: steady, plain-spoken, warm. World: a village winter night, a wool
@@ -28,7 +31,16 @@
   header h1 { margin: 0; flex: 1; display: flex; align-items: center; gap: 8px; font-size: 23px; font-weight: 600; color: var(--accent-ink); }
   header h1 .mark { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); position: relative; }
   header h1 .mark::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 4px; height: 6px; border-radius: 0 0 6px 6px; background: var(--bg); }
-  header .who { font-size: 14px; color: var(--ink-2); }
+  header .who { font-size: 14px; color: var(--ink-2); background: none; border: 0; padding: 4px; cursor: pointer; }
+  .setup .step { display: grid; grid-template-columns: 32px 1fr; gap: 4px 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .setup .step:last-of-type { border-bottom: 0; }
+  .setup .n { grid-row: 1 / 4; width: 28px; height: 28px; border-radius: 50%; background: var(--raised); color: var(--ink-2); display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .setup .n.ok { background: var(--ok-bg); color: var(--ok); }
+  .setup .step b { font-weight: 500; }
+  .setup .step p { margin: 0; font-size: 14px; color: var(--ink-2); }
+  .setup .step .btn { justify-self: start; margin-top: 8px; }
+  .runs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .runs .btn { flex: 1 1 auto; }
   .langs { display: flex; gap: 4px; }
   .langs button { background: transparent; border: 1px solid var(--line); border-radius: 8px; height: 32px; min-width: 36px; padding: 0 8px; font-size: 14px; color: var(--ink-2); cursor: pointer; transition: background-color .15s var(--ease); }
   .langs button.on { background: var(--raised); color: var(--ink); font-weight: 500; }
@@ -141,7 +153,7 @@
 <body>
 <header>
   <h1><span class="mark" aria-hidden="true"></span><span id="title">गोद</span></h1>
-  <span class="who" id="who"></span>
+  <button class="who" id="who" data-act="signout" type="button"></button>
   <div class="langs" id="langs"></div>
 </header>
 <main id="main"><div class="empty">…</div></main>
@@ -171,6 +183,12 @@ const W = {
     ev: { NO_REPORT: 'जाँच नहीं हुई', NUDGED: 'आशा को याद दिलाया', CALLING: 'नर्स फ़ोन कर रही हैं', WATCH: 'हल्का ठंडा दर्ज', URGENT: 'ख़तरा दर्ज', RAISED: 'ख़तरा बढ़ा', READING: 'जाँच', VOICE: 'आवाज़ संदेश', NURSE_ALERTED: 'नर्स को सूचना', PHC_ALERTED: 'स्वास्थ्य केंद्र को सूचना', GOING: 'रास्ते में', RESOLVED: 'ठीक बताया', CLOSED: 'बंद', UNRESOLVED: 'अनसुलझा' },
     obs: { WARM: 'गर्म', COLD_TOUCH: 'छूने पर ठंडा', VERY_COLD: 'बहुत ठंडा' }, minutes: 'मिनट', overdue: 'समय निकल गया',
     notChecked: 'अभी तक जाँच नहीं — एक घंटे में नर्स को सूचना', coldMap: n => `आज रात की ठंड (${n})`, checked: 'जाँचे',
+    runH: 'आज के काम', runList: 'आज की सूची भेजें', runCheck: 'किसकी जाँच बाकी है', runEscalate: 'बाकी के लिए चेतावनी',
+    runListDone: 'सूची भेज दी गई', runCheckDone: (n) => n ? `${n} शिशुओं की जाँच बाकी` : 'सभी की जाँच हो गई', runEscDone: (n) => `${n} चेतावनी बनीं`,
+    setupH: 'शुरू करने से पहले', setup1: 'चेतावनी चालू करें', setup1t: 'शाम की सूची और ख़तरे की चेतावनी इस फ़ोन पर आएगी',
+    setup2: 'गोद ऐप जोड़ें', setup2t: 'होम स्क्रीन पर गोद का आइकन आ जाएगा', install: 'ऐप जोड़ें', done: 'हो गया',
+    iosHint: 'शेयर बटन दबाएँ, फिर “Add to Home Screen”', menuHint: 'Chrome का ⋮ मेनू खोलें, फिर “Add to Home screen”',
+    start: 'आगे बढ़ें', signOut: 'साइन आउट करें?',
     uncheckedH: 'जाँच नहीं हुई', callHer: 'मैं फ़ोन करूँगी', calling: n => `${n} फ़ोन कर रही हैं`, noReport: 'जाँच नहीं हुई',
   },
   en: {
@@ -194,6 +212,12 @@ const W = {
     ev: { NO_REPORT: 'No check by the deadline', NUDGED: 'ASHA reminded', CALLING: 'Nurse calling', WATCH: 'Cold to touch', URGENT: 'Danger reported', RAISED: 'Raised to urgent', READING: 'Check', VOICE: 'Voice note', NURSE_ALERTED: 'Nurse alerted', PHC_ALERTED: 'Health centre alerted', GOING: 'On the way', RESOLVED: 'Marked resolved', CLOSED: 'Closed', UNRESOLVED: 'Unresolved' },
     obs: { WARM: 'warm', COLD_TOUCH: 'cold to touch', VERY_COLD: 'very cold' }, minutes: 'min', overdue: 'overdue',
     notChecked: 'Not checked yet — the nurse is alerted in one hour', coldMap: n => `Tonight's cold (${n})`, checked: 'checked',
+    runH: 'Today', runList: "Send tonight's list", runCheck: "Check who hasn't reported", runEscalate: 'Raise alerts for them',
+    runListDone: 'List sent', runCheckDone: (n) => n ? `${n} ${n === 1 ? 'baby' : 'babies'} not checked yet` : 'Every top baby is checked', runEscDone: (n) => `${n} ${n === 1 ? 'alert' : 'alerts'} raised`,
+    setupH: 'Before you start', setup1: 'Turn on alerts', setup1t: 'The evening list and danger alerts arrive on this phone',
+    setup2: 'Add Godh to this phone', setup2t: 'Godh gets its own icon on the home screen', install: 'Add app', done: 'Done',
+    iosHint: 'Tap Share, then “Add to Home Screen”', menuHint: 'Open Chrome’s ⋮ menu, then “Add to Home screen”',
+    start: 'Continue', signOut: 'Sign out?',
     uncheckedH: 'Not checked by the deadline', callHer: "I'll call her", calling: n => `${n} is calling`, noReport: 'Not checked',
   },
   ta: {
@@ -230,7 +254,7 @@ const plainMsg = (m) => String(m || '').replace(/<[^>]+>/g, '').replace(/[\u{1F0
 // ---------- State ----------
 const qs = new URLSearchParams(location.search);
 if (qs.get('t')) { localStorage.setItem('t', qs.get('t')); history.replaceState(null, '', '/' + location.hash); }
-const token = localStorage.getItem('t');
+let token = localStorage.getItem('t');
 let me = null, lang = 'hi', data = null, showAll = false, timer = null;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -392,12 +416,57 @@ function uncheckedView() {
 function boardView() {
   const open = data.alerts.filter((a) => a.status === 'OPEN');
   const closed = data.alerts.filter((a) => a.status !== 'OPEN');
-  return pushBanner() + coldMapView() + uncheckedView() + `<h2>${esc(say('board'))}</h2>
+  return pushBanner() + runsView() + coldMapView() + uncheckedView() + `<h2>${esc(say('board'))}</h2>
     ${open.length ? open.map(alertCard).join('') : `<div class="empty">${esc(say('noAlerts'))}</div>`}
     ${closed.length ? `<h2>${esc(say('closedH'))}</h2>${closed.map(alertCard).join('')}` : ''}`;
 }
 
 // ---------- Render & refresh ----------
+// ---------- First run: alerts on, app on the home screen ----------
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; if (showSetup) render(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; if (showSetup) render(); });
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const setupKey = () => 'setup-' + (me && me.id);
+let showSetup = false;
+function setupView() {
+  const pushOk = 'Notification' in window && Notification.permission === 'granted' && me.pushOn;
+  const appOk = standalone();
+  const ios = /iphone|ipad/i.test(navigator.userAgent);
+  const install = appOk ? '' : installPrompt
+    ? `<button class="btn ghost" data-act="install">${esc(say('install'))}</button>`
+    : `<p>${esc(say(ios ? 'iosHint' : 'menuHint'))}</p>`;
+  return `<section class="card setup" style="margin-top:8px"><h2 style="margin:0 0 4px;font-size:23px;color:var(--ink)">${esc(say('setupH'))}</h2>
+    <div class="step"><span class="n${pushOk ? ' ok' : ''}">${pushOk ? ic('check') : '1'}</span><b>${esc(say('setup1'))}</b><p>${esc(say('setup1t'))}</p>
+      ${pushOk ? '' : `<button class="btn primary" data-act="push">${ic('bell')}${esc(say('pushBtn'))}</button>`}</div>
+    <div class="step"><span class="n${appOk ? ' ok' : ''}">${appOk ? ic('check') : '2'}</span><b>${esc(say('setup2'))}</b><p>${esc(say('setup2t'))}</p>${install}</div>
+    <button class="btn primary" data-act="setup-done" style="width:100%;margin-top:8px">${esc(say(pushOk ? 'start' : 'start'))}</button></section>`;
+}
+async function signOut() {
+  if (!confirm(say('signOut'))) return;
+  try {
+    const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.ready : null;
+    const subn = reg && await reg.pushManager.getSubscription();
+    await api('/api/signout', { body: { endpoint: subn ? subn.endpoint : '' } }).catch(() => {});
+    if (subn) await subn.unsubscribe();
+  } catch { /* signing out still works */ }
+  localStorage.removeItem('t');
+  location.replace('/');
+}
+
+// ---------- Nurse: run today's jobs now ----------
+function runsView() {
+  const n = (data.unchecked || []).length;
+  return `<h2>${esc(say('runH'))}</h2><div class="runs">
+    <button class="btn ghost" data-act="run" data-run="list">${ic('play')}${esc(say('runList'))}</button>
+    <button class="btn ghost" data-act="run" data-run="check">${ic('unknown')}${esc(say('runCheck'))}</button>
+    ${n ? `<button class="btn primary" data-act="run" data-run="escalate">${ic('danger')}${esc(say('runEscalate'))}</button>` : ''}</div>`;
+}
+function runDone(kind, r) {
+  const n = Object.values(r.summary || {}).reduce((a, b) => a + b.length, 0);
+  return kind === 'list' ? say('runListDone') : kind === 'check' ? say('runCheckDone')(n) : say('runEscDone')(n);
+}
+
 function render() {
   $('#title').textContent = say('title');
   document.documentElement.lang = lang;
@@ -406,11 +475,11 @@ function render() {
     `<button data-act="lang" data-lang="${l}" class="${l === lang ? 'on' : ''}">${{ hi: 'हि', en: 'EN', ta: 'த' }[l]}</button>`).join('');
   if (!me) return;
   const keepScroll = window.scrollY;
-  $('#main').innerHTML = me.role === 'ASHA' ? ashaView() : boardView();
+  $('#main').innerHTML = showSetup ? setupView() : me.role === 'ASHA' ? ashaView() : boardView();
   window.scrollTo(0, keepScroll);
 }
 async function refresh() {
-  if (!me) return;
+  if (!me || showSetup) return;
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return; // don't wipe what she's typing
   data = me.role === 'ASHA' ? await api('/api/tonight') : await api('/api/alerts');
   render();
@@ -425,8 +494,17 @@ document.addEventListener('click', async (ev) => {
   if (!el) return;
   const act = el.dataset.act;
   try {
-    if (act === 'lang') { lang = el.dataset.lang; me && api('/api/lang', { body: { lang } }).then(refresh); render(); return; }
+    if (act === 'lang') { lang = el.dataset.lang; if (!me) return loginView(); api('/api/lang', { body: { lang } }).then(refresh); render(); return; }
     if (act === 'push') return enablePush();
+    if (act === 'signout') return signOut();
+    if (act === 'install') { if (installPrompt) { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; render(); } return; }
+    if (act === 'setup-done') { localStorage.setItem(setupKey(), '1'); showSetup = false; return refresh(); }
+    if (act === 'run') {
+      el.disabled = true;
+      const kind = el.dataset.run;
+      const r = await api('/api/run/' + kind, { body: { ok: true } });
+      toast(runDone(kind, r)); el.disabled = false; return refresh();
+    }
     if (act === 'more') { showAll = true; render(); return; }
     if (act === 'play') return playWithToken();
     if (act === 'obs') {
@@ -543,8 +621,35 @@ function closeSheet(keepRec) {
 }
 
 // ---------- Start ----------
+// ---------- Sign in: mobile number + 4-digit PIN ----------
+const LOGIN = {
+  hi: { h: 'साइन इन करें', phone: 'मोबाइल नंबर', pin: '4 अंकों का पिन', go: 'साइन इन', wrong: 'नंबर या पिन ग़लत है', locked: (m) => `बहुत बार ग़लत पिन। ${m} मिनट बाद कोशिश करें`, help: 'पिन आपके सुपरवाइज़र देंगे' },
+  en: { h: 'Sign in', phone: 'Mobile number', pin: '4-digit PIN', go: 'Sign in', wrong: 'Wrong number or PIN', locked: (m) => `Too many wrong PINs. Try again in ${m} min`, help: 'Your supervisor gives you your PIN' },
+};
+function loginView(err) {
+  const L = LOGIN[lang] || LOGIN.en;
+  render();
+  $('#main').innerHTML = `<section class="card" style="margin-top:24px">
+    <h2 style="margin:0 0 16px;font-size:23px;color:var(--ink)">${esc(L.h)}</h2>
+    <form id="login" style="display:grid;gap:12px">
+      <input name="phone" inputmode="numeric" autocomplete="tel" placeholder="${esc(L.phone)}" aria-label="${esc(L.phone)}" style="height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card)">
+      <input name="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="${esc(L.pin)}" aria-label="${esc(L.pin)}" style="height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card)">
+      ${err ? `<p class="status" style="color:var(--bad);margin:0">${esc(err)}</p>` : ''}
+      <button class="btn primary" type="submit">${esc(L.go)}</button>
+      <p class="note" style="margin:0">${esc(L.help)}</p>
+    </form></section>`;
+  $('#login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const res = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: f.get('phone'), pin: f.get('pin') }) });
+    const r = await res.json().catch(() => ({}));
+    if (r.ok) { localStorage.setItem('t', r.token); token = r.token; lang = r.lang || lang; return start(); }
+    loginView(r.error === 'LOCKED' ? L.locked(r.minutes) : L.wrong);
+  });
+}
+
 async function start() {
-  if (!token) { render(); $('#main').innerHTML = `<div class="empty">${esc(W.hi.noLink)}<br><br>${esc(W.en.noLink)}</div>`; return; }
+  if (!token) return loginView();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js');
     navigator.serviceWorker.addEventListener('message', (e) => {
@@ -554,7 +659,8 @@ async function start() {
   }
   try { me = await api('/api/me'); } catch (e) { $('#main').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   lang = me.lang || 'hi';
-  await refresh();
+  showSetup = !localStorage.getItem(setupKey()) && !standalone();
+  if (showSetup) render(); else await refresh();
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
   timer = setInterval(refresh, 10000);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refresh());
