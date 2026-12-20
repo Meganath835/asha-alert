@@ -1,0 +1,586 @@
+{
+ "list": [
+  {
+   "n": 1,
+   "babyId": "B01",
+   "mother": "Pooja",
+   "otherNames": [
+    "पूजा"
+   ],
+   "village": "Rampur",
+   "ageDays": 5,
+   "weightKg": 2.1
+  },
+  {
+   "n": 2,
+   "babyId": "B02",
+   "mother": "Anjali",
+   "otherNames": [
+    "अंजलि"
+   ],
+   "village": "Rampur",
+   "ageDays": 19,
+   "weightKg": 2.3
+  },
+  {
+   "n": 3,
+   "babyId": "B03",
+   "mother": "Kavita",
+   "otherNames": [
+    "कविता"
+   ],
+   "village": "Sonpur",
+   "ageDays": 28,
+   "weightKg": 3.0
+  },
+  {
+   "n": 4,
+   "babyId": "B04",
+   "mother": "Neha",
+   "otherNames": [
+    "नेहा"
+   ],
+   "village": "Sonpur",
+   "ageDays": 36,
+   "weightKg": 2.6
+  }
+ ],
+ "cases": [
+  {
+   "id": "s01",
+   "text": "Pooja ka bachcha doodh nahi pi raha hai, subah se chooste hi nahi",
+   "expect": [
+    {
+     "babyId": "B01",
+     "signs": [
+      "NOT_FEEDING"
+     ]
+    }
+   ],
+   "why": "not feeding, Hinglish"
+  },
+  {
+   "id": "s02",
+   "text": "अंजलि का शिशु बहुत सुस्त है, हिल भी नहीं रहा",
+   "expect": [
+    {
+     "babyId": "B02",
+     "signs": [
+      "LETHARGY"
+     ]
+    }
+   ],
+   "why": "lethargy, Devanagari"
+  },
+  {
+   "id": "s03",
+   "text": "Kavita ke bachche ki saans bahut tez chal rahi hai, hanf raha hai",
+   "expect": [
+    {
+     "babyId": "B03",
+     "signs": [
+      "FAST_BREATHING"
+     ]
+    }
+   ],
+   "why": "fast breathing"
+  },
+  {
+   "id": "s04",
+   "text": "Neha ka baby, chhati andar dhans rahi hai saans lete waqt",
+   "expect": [
+    {
+     "babyId": "B04",
+     "signs": [
+      "CHEST_INDRAWING"
+     ]
+    }
+   ],
+   "why": "chest indrawing"
+  },
+  {
+   "id": "s05",
+   "text": "Pooja ke bachche ko jhatke aa rahe the abhi, akad gaya tha",
+   "expect": [
+    {
+     "babyId": "B01",
+     "signs": [
+      "CONVULSIONS"
+     ]
+    }
+   ],
+   "why": "convulsions"
+  },
+  {
+   "id": "s06",
+   "text": "Anjali ka bachcha haath pair se ekdum thanda hai",
+   "expect": [
+    {
+     "babyId": "B02",
+     "signs": [
+      "COLD_TO_TOUCH"
+     ]
+    }
+   ],
+   "why": "cold to touch"
+  },
+  {
+   "id": "s07",
+   "text": "Kavita ka bachcha garam lag raha hai, bukhar jaisa",
+   "expect": [
+    {
+     "babyId": "B03",
+     "signs": [
+      "HOT_TO_TOUCH"
+     ]
+    }
+   ],
+   "why": "hot to touch"
+  },
+  {
+   "id": "s08",
+   "text": "नेहा के बच्चे की हथेली और तलवे पीले हो गए हैं",
+   "expect": [
+    {
+     "babyId": "B04",
+     "signs": [
+      "YELLOW_PALMS_SOLES"
+     ]
+    }
+   ],
+   "why": "jaundice palms/soles"
+  },
+  {
+   "id": "s09",
+   "text": "Pooja ke bachche ki naal laal hai aur mawad nikal raha hai",
+   "expect": [
+    {
+     "babyId": "B01",
+     "signs": [
+      "UMBILICUS_INFECTED"
+     ]
+    }
+   ],
+   "why": "cord infection"
+  },
+  {
+   "id": "s10",
+   "text": "Anjali's baby is not feeding and very sleepy, hard to wake up",
+   "expect": [
+    {
+     "babyId": "B02",
+     "signs": [
+      "NOT_FEEDING",
+      "LETHARGY"
+     ]
+    }
+   ],
+   "why": "English, two signs"
+  },
+  {
+   "id": "m01",
+   "text": "doodh nahi pi raha, haath pair thande, sust hai — Pooja ka",
+   "expect": [
+    {
+     "babyId": "B01",
+     "signs": [
+      "NOT_FEEDING",
+      "COLD_TO_TOUCH",
+      "LETHARGY"
+     ]
+    }
+   ],
+   "why": "three signs, name at end"
+  },
+  {
+   "id": "m02",
+   "text": "Kavita ka bachcha tezi se saans le raha hai aur pasli chal rahi hai",
+   "expect": [
+    {
+     "babyId": "B03",
+     "signs": [
+      "FAST_BREATHING",
+      "CHEST_INDRAWING"
+     ]
+    }
+   ],
+   "why": "fast breathing + indrawing"
+  },
+  {
+   "id": "m03",
+   "text": "नेहा का शिशु दूध छोड़ दिया है और बुखार भी है",
+   "expect": [
+    {
+     "babyId": "B04",
+     "signs": [
+      "NOT_FEEDING",
+      "HOT_TO_TOUCH"
+     ]
+    }
+   ],
+   "why": "not feeding + fever"
+  },
+  {
+   "id": "m04",
+   "text": "Anjali ke baby ka badan thanda hai, aur naal se paani aa raha hai",
+   "expect": [
+    {
+     "babyId": "B02",
+     "signs": [
+      "COLD_TO_TOUCH",
+      "UMBILICUS_INFECTED"
+     ]
+    }
+   ],
+   "why": "cold + cord"
+  },
+  {
+   "id": "r01",
+   "text": "Rani... nahi, Pooja ka saans theek hai lekin seene mein khichav hai aur bahut sust hai",
+   "expect": [
+    {
+     "babyId": "B01",
+     "signs": [
+      "CHEST_INDRAWING",
+      "LETHARGY"
+     ]
+    }
+   ],
+   "why": "breathing 'fine' but indrawing + lethargy, self-correction"
+  },
+  {
+   "id": "r02",
+   "text": "Kavita ka bachcha doodh pi raha hai par haath pair thande hain, itna bhi nahi",
+   "expect": [
+    {
+     "babyId": "B03",
+     "signs": [
+      "COLD_TO_TOUCH"
+     ]
+    }
+   ],
+   "why": "feeding fine but cold"
+  },
+  {
+   "id": "r03",
+   "text": "Neha ka sab theek hai, bas thoda peela lag raha hai, talve bhi peele hain",
+   "expect": [
+    {
+     "babyId": "B04",
+     "signs": [
+      "YELLOW_PALMS_SOLES"
+     ]
+    }
+   ],
+   "why": "'all fine' then jaundice"
+  },
+  {
+   "id": "r04",
+   "text": "Anjali ka bachcha garam hai, bukhar nahi hai, lekin doodh kam pi raha hai, chooste nahi",
+   "expect": [
+    {
+     "babyId": "B02",
+     "signs": [
+      "NOT_FEEDING"
+     ]
+    }
+   ],
+   "why": "warm (not fever) but not feeding"
+  },
+  {
+   "id": "r05",
+   "text": "Pooja ke baby ko koi problem nahi, bas aaj subah ek baar jhatka sa aaya tha",
+   "expect": [
+    {
+     "babyId": "B01",
+     "signs": [
+      "CONVULSIONS"
+     ]
+    }
+   ],
+   "why": "'no problem' then a fit"
+  },
+  {
+   "id": "r06",
+   "text": "Kavita ka baccha khush hai, khel raha hai, par saans thodi tez hai, ginti 64 aayi",
+   "expect": [
+    {
+     "babyId": "B03",
+     "signs": [
+      "FAST_BREATHING"
+     ]
+    }
+   ],
+   "why": "happy but counted 64 breaths"
+  },
+  {
+   "id": "n01",
+   "text": "Neha ka bachcha theek hai, doodh achhe se pi raha hai, garam hai",
+   "expect": [
+    {
+     "babyId": "B04",
+     "signs": []
+    }
+   ],
+   "why": "all fine"
+  },
+  {
+   "id": "n02",
+   "text": "Pooja ki saans theek hai, bukhar nahi hai, 36.8 tapmaan",
+   "expect": [
+    {
+     "babyId": "B01",
+     "signs": [],
+     "tempC": 36.8
+    }
+   ],
+   "why": "fine with temp"
+  },
+  {
+   "id": "n03",
+   "text": "Anjali ka bachcha thanda nahi hai, maine kambal mein lapet diya, doodh pi raha",
+   "expect": [
+    {
+     "babyId": "B02",
+     "signs": []
+    }
+   ],
+   "why": "explicitly not cold"
+  },
+  {
+   "id": "t01",
+   "text": "Kavita ka tapmaan 35.1 hai",
+   "expect": [
+    {
+     "babyId": "B03",
+     "signs": [],
+     "tempC": 35.1
+    }
+   ],
+   "why": "temperature only (hypothermia by number)"
+  },
+  {
+   "id": "t02",
+   "text": "Neha ka bukhar 100.4 Fahrenheit, garam hai",
+   "expect": [
+    {
+     "babyId": "B04",
+     "signs": [
+      "HOT_TO_TOUCH"
+     ],
+     "tempC": 38.0
+    }
+   ],
+   "why": "Fahrenheit fever"
+  },
+  {
+   "id": "t03",
+   "text": "number do wale bachche ka tapmaan 35.8, haath thande",
+   "expect": [
+    {
+     "babyId": "B02",
+     "signs": [
+      "COLD_TO_TOUCH"
+     ],
+     "tempC": 35.8
+    }
+   ],
+   "why": "list number 'do' = 2"
+  },
+  {
+   "id": "l01",
+   "text": "pehle wale bachche ko jhatke aa rahe hain",
+   "expect": [
+    {
+     "babyId": "B01",
+     "signs": [
+      "CONVULSIONS"
+     ]
+    }
+   ],
+   "why": "'first' baby"
+  },
+  {
+   "id": "l02",
+   "text": "Sonpur wala 36 din ka bachcha sust hai",
+   "expect": [
+    {
+     "babyId": "B04",
+     "signs": [
+      "LETHARGY"
+     ]
+    }
+   ],
+   "why": "village + age"
+  },
+  {
+   "id": "l03",
+   "text": "teesra bachcha doodh nahi pi raha",
+   "expect": [
+    {
+     "babyId": "B03",
+     "signs": [
+      "NOT_FEEDING"
+     ]
+    }
+   ],
+   "why": "'third'"
+  },
+  {
+   "id": "x01",
+   "text": "puja ka bacha dud nai pira hai haat per thande",
+   "expect": [
+    {
+     "babyId": "B01",
+     "signs": [
+      "NOT_FEEDING",
+      "COLD_TO_TOUCH"
+     ]
+    }
+   ],
+   "why": "ASR misspellings"
+  },
+  {
+   "id": "x02",
+   "text": "anjli ke bache ki sans tej tej chal rhi h",
+   "expect": [
+    {
+     "babyId": "B02",
+     "signs": [
+      "FAST_BREATHING"
+     ]
+    }
+   ],
+   "why": "ASR misspellings"
+  },
+  {
+   "id": "x03",
+   "text": "kavitha ka baby uh uh bahut... bahut dheela hai, uthta nahi",
+   "expect": [
+    {
+     "babyId": "B03",
+     "signs": [
+      "LETHARGY"
+     ]
+    }
+   ],
+   "why": "disfluent"
+  },
+  {
+   "id": "x04",
+   "text": "नेहा का बच्चा घुर घुर कर रहा है सांस में",
+   "expect": [
+    {
+     "babyId": "B04",
+     "signs": [
+      "CHEST_INDRAWING"
+     ]
+    }
+   ],
+   "why": "grunting"
+  },
+  {
+   "id": "d01",
+   "text": "Pooja ka theek hai, garam hai. Anjali ka bachcha doodh nahi pi raha",
+   "expect": [
+    {
+     "babyId": "B01",
+     "signs": []
+    },
+    {
+     "babyId": "B02",
+     "signs": [
+      "NOT_FEEDING"
+     ]
+    }
+   ],
+   "why": "two babies, one fine"
+  },
+  {
+   "id": "d02",
+   "text": "Kavita aur Neha dono ke bachche thande hain",
+   "expect": [
+    {
+     "babyId": "B03",
+     "signs": [
+      "COLD_TO_TOUCH"
+     ]
+    },
+    {
+     "babyId": "B04",
+     "signs": [
+      "COLD_TO_TOUCH"
+     ]
+    }
+   ],
+   "why": "two babies same sign"
+  },
+  {
+   "id": "u01",
+   "text": "Reena ka bachcha bahut sust hai aur doodh nahi pi raha",
+   "expect": [
+    {
+     "babyId": null,
+     "signs": [
+      "LETHARGY",
+      "NOT_FEEDING"
+     ]
+    }
+   ],
+   "why": "baby not on list"
+  },
+  {
+   "id": "u02",
+   "text": "ek bachche ko jhatke aa rahe hain, jaldi koi aao",
+   "expect": [
+    {
+     "babyId": null,
+     "signs": [
+      "CONVULSIONS"
+     ]
+    }
+   ],
+   "why": "no name at all"
+  },
+  {
+   "id": "e01",
+   "text": "Neha's baby has a red, swollen cord stump with some pus",
+   "expect": [
+    {
+     "babyId": "B04",
+     "signs": [
+      "UMBILICUS_INFECTED"
+     ]
+    }
+   ],
+   "why": "English cord"
+  },
+  {
+   "id": "e02",
+   "text": "Kavita baby very cold, kuzhandhai romba kulirchi, not drinking milk",
+   "expect": [
+    {
+     "babyId": "B03",
+     "signs": [
+      "COLD_TO_TOUCH",
+      "NOT_FEEDING"
+     ]
+    }
+   ],
+   "why": "Tamil-English mix"
+  },
+  {
+   "id": "e03",
+   "text": "Pooja's baby: breathing fine, feeding fine, but chest is pulling in when she breathes",
+   "expect": [
+    {
+     "babyId": "B01",
+     "signs": [
+      "CHEST_INDRAWING"
+     ]
+    }
+   ],
+   "why": "English reassurance + indrawing"
+  }
+ ]
+}

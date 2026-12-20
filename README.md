@@ -1,13 +1,15 @@
 # ASHA Newborn Cold-Alert
 
-Cold waves can push healthy newborns into dangerous hypothermia, and the day 14–42 period has no planned home visit. ASHA workers already juggle several apps, so this system adds **no new app**:
+Cold waves can push healthy newborns into dangerous hypothermia, and the day 14–42 period has no planned home visit. ASHA workers already juggle several apps, so this system adds **no app to install**:
 
-1. **Every evening** it checks tomorrow's forecast for each village.
-2. It sends each ASHA **one voice note** on Telegram naming which babies to see first (Hindi, English or Tamil).
-3. The ASHA **replies with one number**: the baby's temperature.
-4. A reading **below 35.5 °C** escalates automatically: ASHA → nurse (ANM) → health centre. The alert **closes only when a safe reading arrives**.
+1. **Every evening at 6 PM** it checks tomorrow's forecast for each village and ranks each ASHA's newborns, smallest and youngest first.
+2. The ASHA gets a **phone notification** (Web Push from her personal link: no app store, no Telegram, no WhatsApp approval needed) that opens tonight's list, with a Hindi voice note.
+3. For each baby she taps **one button**: ✅ Warm · ⚠️ Cold to touch · 🚨 Very cold (works without a thermometer), or types a temperature.
+4. Or she **speaks a voice note** in her own words. A Claude agent on Amazon Bedrock picks out the newborn danger signs, matches the baby, and writes the nurse's handover. **It can only raise risk, never lower it or close an alert.**
+5. **Very cold or any danger sign → the nurse is alerted at once.** Cold to touch → warming steps and a recheck timer; the nurse is alerted only if the baby is still cold. No answer → health centre.
+6. The nurse sees a **live board** with countdowns and taps **I'm going** / **Resolved**. An alert closes **only on a safe reading or the nurse's tap**.
 
-Built on AWS: EventBridge, Lambda, Step Functions, Polly, DynamoDB.
+Built on AWS: EventBridge, Lambda, Step Functions, DynamoDB, Polly, Transcribe, Claude in Amazon Bedrock, S3. Telegram still works as an extra channel.
 
 > **Status:** Built, deployed and tested (phases 1–5). See [docs/PROGRESS.md](docs/PROGRESS.md).
 
@@ -75,6 +77,39 @@ asha-alert/
     └── architecture.svg       Diagram source (editable)
 ```
 
+## Web page, notifications and the voice agent
+
+One Lambda function URL (`WebUrl` in `cdk-outputs.json`) serves the page and its API. Everyone gets a **personal link** (`npm run links`); opening it signs them in on that phone. The page shows:
+
+| Who | Screen |
+|---|---|
+| ASHA | Tomorrow's list (top 3 babies, rest folded), voice note button, three tap buttons per baby, temperature box. A baby with an open alert shows warming steps and a countdown to the next escalation. A 🎙 button records a voice note (or she can type it). |
+| Nurse / health centre | Open alerts, most serious first, with danger signs, the agent's handover, countdown, timeline, and **I'm going** / **Resolved**. Closed alerts from the last 24 hours below. |
+
+**Escalation rules** (one place: [`src/shared/escalation.ts`](src/shared/escalation.ts), thresholds in [`src/shared/signs.ts`](src/shared/signs.ts)):
+
+| Report | Severity | What happens |
+|---|---|---|
+| Below 35.5 °C, above 37.5 °C, 🚨 Very cold, or any danger sign | URGENT | Nurse alerted at once (IMNCI: urgent referral) + warming steps for the ASHA |
+| 35.5–36.4 °C, ⚠️ Cold to touch | WATCH | Warming steps + recheck timer; nurse alerted if still cold when it runs out |
+| 36.5–37.5 °C, no danger sign | Safe | Closes an open alert |
+| Nurse taps **Resolved** | | Closes the alert |
+
+**The voice agent** ([`src/shared/agent.ts`](src/shared/agent.ts)): Transcribe (Hindi + English) turns the note into text; Claude (default `anthropic.claude-opus-5-5` on Claude in Amazon Bedrock) calls `get_tonight_list`, `get_baby_history`, `record_findings` and `ask_followup`. Safety rules enforced in code, not only in the prompt:
+- signs it is unsure about count as present;
+- it can never close or lower an alert (`canClose: false`);
+- if it can't tell which baby, the signs are kept and the ASHA picks the baby with one tap.
+
+**Agent test set:** [`data/agent-eval.json`](data/agent-eval.json) has 40 labelled Hindi / Hinglish / English notes covering all nine danger signs, negations ("saans theek hai"), danger signs hidden in reassurance ("saans theek hai lekin seene mein khichav hai"), misspelled transcripts, list numbers, two babies in one note and babies not on the list. Run it with `npm run eval-agent`; it reports recall per danger sign and fails if any sign is missed or any alert would be lowered.
+
+## Tests
+
+```powershell
+npm test          # ranking, severity rules, agent safety rules (fake model), test-set checks: no AWS needed
+npm run build     # type-check
+npm run eval-agent   # the 40-note agent test on Bedrock (needs AWS credentials, costs cents)
+```
+
 ## Prerequisites
 
 - Node.js 20+ and the AWS CLI, configured with `aws configure` (region `ap-south-1`)
@@ -91,12 +126,16 @@ npx cdk bootstrap
 # Store the bot token in AWS (it is never committed to code)
 aws ssm put-parameter --name /asha/telegram-token --type SecureString --value (Read-Host "Paste bot token")
 
+npm run setup-push    # once: creates the phone-notification keys in SSM
 npm run deploy        # creates everything, writes cdk-outputs.json
-npm run seed          # loads test data
-npm run set-webhook   # connects the Telegram bot
+npm run seed          # loads test data and creates everyone's personal link
+npm run links         # prints the personal links
+npm run set-webhook   # optional: connects the Telegram bot too
 ```
 
-Then open the bot in Telegram and send `/start`, then `/join ASHA-1`.
+Open the ASHA-1 link on an Android phone in Chrome, tap **Turn on** for notifications, then `npm run evening` to get tonight's list. Open the NURSE-1 link on a second phone (or another Chrome profile).
+
+**Voice agent model access:** in the Amazon Bedrock console, enable Claude Opus 5.5 for your account. If it isn't available to you, deploy with an open model: `npx cdk deploy -c agentModel=anthropic.claude-sonnet-5`. Transcribe and Bedrock need the paid AWS plan (the $200 credits cover a pilot many times over).
 
 ### Test codes
 
@@ -178,5 +217,8 @@ aws ssm delete-parameter --name /asha/telegram-token
 
 ## Known limitations (prototype)
 
-- Anyone who knows a code can `/join` as that worker. A real deployment needs verified phone numbers.
-- Telegram is used for the prototype; WhatsApp (via AWS End User Messaging Social) is the target for real use.
+- Anyone holding a personal link can act as that person. A real deployment needs verified phone numbers (OTP) before a link is issued.
+- Web Push works on Android Chrome without installing anything. On iPhone the page must first be added to the Home Screen. Battery savers can delay notifications.
+- Anyone who knows a code can `/join` the Telegram bot as that worker.
+- WhatsApp (via AWS End User Messaging Social) and voice calls need Meta business verification and Indian number documents; the system behind them stays the same.
+- The agent's accuracy is measured on 40 written test notes, not on real ASHAs' recordings yet. Its findings never close or lower an alert.

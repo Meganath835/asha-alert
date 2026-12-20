@@ -8,13 +8,16 @@ import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Rule, Schedule } from 'aws-cdk-lib/aws-events';
 import { LambdaFunction } from 'aws-cdk-lib/aws-events-targets';
 import {
-  DefinitionBody, IntegrationPattern, JsonPath, LogLevel, StateMachine, TaskInput, Timeout,
+  Choice, Condition, DefinitionBody, IntegrationPattern, JsonPath, LogLevel, StateMachine, TaskInput, Timeout,
 } from 'aws-cdk-lib/aws-stepfunctions';
+import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3';
 import { LambdaInvoke } from 'aws-cdk-lib/aws-stepfunctions-tasks';
 import { Construct } from 'constructs';
 
 /** SSM SecureString holding the Telegram bot token. You create it yourself (see README). */
 export const TOKEN_PARAM = '/asha/telegram-token';
+/** SSM SecureString holding the Web Push (VAPID) keys. Created by `npm run setup-push`. */
+export const VAPID_PARAM = '/asha/vapid';
 
 export class AshaStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -34,6 +37,11 @@ export class AshaStack extends Stack {
     people.addGlobalSecondaryIndex({
       indexName: 'byChat',
       partitionKey: { name: 'chatId', type: AttributeType.STRING },
+    });
+    // The personal link (?t=...) that opens the web page signed in.
+    people.addGlobalSecondaryIndex({
+      indexName: 'byToken',
+      partitionKey: { name: 'linkToken', type: AttributeType.STRING },
     });
 
     const villages = table('Villages', 'id');
@@ -87,11 +95,14 @@ export class AshaStack extends Stack {
       ALERTS_TABLE: alerts.tableName,
       SEEN_TABLE: seen.tableName,
       TOKEN_PARAM,
+      VAPID_PARAM,
     };
 
+    // Telegram token + Web Push keys (both optional at runtime: each channel
+    // switches itself off if its parameter is missing).
     const readToken = new PolicyStatement({
       actions: ['ssm:GetParameter'],
-      resources: [`arn:aws:ssm:${this.region}:${this.account}:parameter${TOKEN_PARAM}`],
+      resources: [TOKEN_PARAM, VAPID_PARAM].map((p) => `arn:aws:ssm:${this.region}:${this.account}:parameter${p}`),
     });
 
     const fn = (name: string, entry: string, extra: Partial<ConstructorParameters<typeof NodejsFunction>[2]> = {}) =>
@@ -123,7 +134,8 @@ export class AshaStack extends Stack {
     const evening = fn('Evening', 'evening.ts', { timeout: Duration.minutes(2), memorySize: 512 });
     evening.addToRolePolicy(readToken);
     evening.addToRolePolicy(new PolicyStatement({ actions: ['polly:SynthesizeSpeech'], resources: ['*'] }));
-    for (const t of [people, villages, babies, readings]) t.grantReadData(evening);
+    for (const t of [villages, babies, readings]) t.grantReadData(evening);
+    people.grantReadWriteData(evening); // removes expired push subscriptions
     plans.grantReadWriteData(evening);
 
     // 6:00 PM IST = 12:30 UTC, every day.
@@ -172,7 +184,7 @@ export class AshaStack extends Stack {
 
     const close = step('Close', { action: 'close' });
     const unresolvedStep = step('Unresolved', { action: 'unresolved' });
-    const waitAsha = waitFor('WaitAsha', 1, waitMinutes[0]);
+    const waitAsha = waitFor('WaitAsha', 1, waitMinutes[0]); // the ASHA's recheck timer (cold to touch)
     const alertNurse = step('AlertNurse', { action: 'notify', level: 2 });
     const waitNurse = waitFor('WaitNurse', 2, waitMinutes[1]);
     const alertPhc = step('AlertHealthCentre', { action: 'notify', level: 3 });
@@ -184,8 +196,14 @@ export class AshaStack extends Stack {
     alertPhc.next(waitPhc);
     waitPhc.addCatch(unresolvedStep, onTimeout).next(close);
 
+    // URGENT (very cold, fever, any danger sign) starts at the nurse step;
+    // WATCH (cold to touch) starts with the ASHA's recheck wait.
+    const start = new Choice(this, 'Start')
+      .when(Condition.and(Condition.isPresent('$.startLevel'), Condition.numberEquals('$.startLevel', 2)), alertNurse)
+      .otherwise(waitAsha);
+
     const machine = new StateMachine(this, 'Escalation', {
-      definitionBody: DefinitionBody.fromChainable(waitAsha),
+      definitionBody: DefinitionBody.fromChainable(start),
       timeout: Duration.days(1),
       logs: {
         destination: new LogGroup(this, 'EscalationLogs', { retention: RetentionDays.TWO_WEEKS, removalPolicy: RemovalPolicy.DESTROY }),
@@ -202,6 +220,55 @@ export class AshaStack extends Stack {
       resources: [`arn:aws:states:${this.region}:${this.account}:execution:${machine.stateMachineName}:*`],
     }));
 
+    // ---------- Web page + API: tap screens, board, voice agent ----------
+    // Voice notes and transcripts are kept for 7 days only.
+    const voice = new Bucket(this, 'VoiceNotes', {
+      blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+      encryption: BucketEncryption.S3_MANAGED,
+      enforceSSL: true,
+      lifecycleRules: [{ expiration: Duration.days(7) }],
+      removalPolicy: RemovalPolicy.DESTROY,
+      autoDeleteObjects: true,
+    });
+
+    // Claude model for the voice agent (Claude in Amazon Bedrock). Override with
+    // -c agentModel=anthropic.claude-sonnet-5 if Opus 5.5 isn't enabled in your account.
+    const agentModel = String(this.node.tryGetContext('agentModel') ?? 'anthropic.claude-opus-5-5');
+
+    const web = fn('Web', 'web.ts', {
+      timeout: Duration.minutes(2), // transcription + agent can take ~30-60 s
+      memorySize: 512,
+      bundling: {
+        minify: true,
+        sourceMap: false,
+        commandHooks: {
+          beforeBundling: () => [],
+          beforeInstall: () => [],
+          // The page, service worker and icon are served by the same function.
+          afterBundling: (input: string, output: string) => [`mkdir -p "${output}/public"`, `cp "${input}/src/web/"* "${output}/public/"`],
+        },
+      },
+    });
+    web.addEnvironment('STATE_MACHINE_ARN', machine.stateMachineArn);
+    web.addEnvironment('VOICE_BUCKET', voice.bucketName);
+    web.addEnvironment('AGENT_MODEL', agentModel);
+    web.addToRolePolicy(readToken);
+    for (const t of [people, villages, babies, readings, plans, alerts]) t.grantReadWriteData(web);
+    voice.grantReadWrite(web);
+    machine.grantStartExecution(web);
+    machine.grantTaskResponse(web);
+    web.addToRolePolicy(new PolicyStatement({
+      actions: ['states:DescribeExecution'],
+      resources: [`arn:aws:states:${this.region}:${this.account}:execution:${machine.stateMachineName}:*`],
+    }));
+    web.addToRolePolicy(new PolicyStatement({ actions: ['polly:SynthesizeSpeech'], resources: ['*'] }));
+    web.addToRolePolicy(new PolicyStatement({
+      actions: ['transcribe:StartTranscriptionJob', 'transcribe:GetTranscriptionJob'], resources: ['*'],
+    }));
+    web.addToRolePolicy(new PolicyStatement({ actions: ['bedrock-mantle:CreateInference'], resources: ['*'] }));
+    const webUrl = web.addFunctionUrl({ authType: FunctionUrlAuthType.NONE });
+
+    new CfnOutput(this, 'WebUrl', { value: webUrl.url });
     new CfnOutput(this, 'StateMachine', { value: machine.stateMachineArn });
     new CfnOutput(this, 'EveningFunction', { value: evening.functionName });
     new CfnOutput(this, 'WebhookUrl', { value: url.url });

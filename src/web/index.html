@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e5f">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<title>Shishu Suraksha</title>
+<style>
+  :root {
+    --bg: #fbf7f0; --ink: #1d2327; --muted: #5d6870; --line: #e4ddd1; --card: #ffffff;
+    --teal: #1f4e5f; --warm: #2f7d4f; --warm-bg: #e8f4ec; --cold: #b7700a; --cold-bg: #fdf1dc;
+    --danger: #b3261e; --danger-bg: #fbe9e7; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.45 system-ui, -apple-system, "Noto Sans Devanagari", "Noto Sans Tamil", sans-serif; }
+  button, input { font: inherit; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--teal); color: #fff;
+    padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 650; flex: 1; }
+  header .who { font-size: 14px; opacity: .85; }
+  .langs { display: flex; gap: 4px; }
+  .langs button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4);
+    border-radius: 8px; padding: 2px 8px; font-size: 14px; }
+  .langs button.on { background: #fff; color: var(--teal); }
+  main { max-width: 640px; margin: 0 auto; padding: 12px 12px 120px; }
+  .banner { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px;
+    margin-bottom: 12px; display: flex; gap: 12px; align-items: center; }
+  .banner p { margin: 0; flex: 1; font-size: 15px; }
+  .btn { border: 0; border-radius: 12px; padding: 12px 16px; font-weight: 650; cursor: pointer; }
+  .btn.primary { background: var(--teal); color: #fff; }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+  h2 { font-size: 16px; color: var(--muted); font-weight: 600; margin: 18px 4px 8px; }
+  .tonight { display: flex; align-items: center; gap: 10px; margin: 4px 4px 12px; }
+  .tonight .date { flex: 1; color: var(--muted); font-size: 15px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px; margin-bottom: 12px; scroll-margin-top: 70px; }
+  .card.alert-watch { border: 2px solid var(--cold); }
+  .card.alert-urgent { border: 2px solid var(--danger); }
+  .card .top { display: flex; gap: 10px; align-items: baseline; }
+  .card .num { font-weight: 700; color: var(--teal); min-width: 1.5em; }
+  .card .name { font-size: 19px; font-weight: 650; flex: 1; }
+  .card .temp { font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .meta { color: var(--muted); font-size: 15px; margin: 2px 0 8px 1.9em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px 1.9em; }
+  .chip { font-size: 13px; padding: 2px 9px; border-radius: 999px; background: #eef2f3; color: var(--teal); }
+  .chip.sign { background: var(--danger-bg); color: var(--danger); }
+  .taps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tap { border: 0; border-radius: 12px; padding: 14px 6px; font-weight: 700; font-size: 16px; min-height: 64px; cursor: pointer; }
+  .tap.warm { background: var(--warm-bg); color: var(--warm); }
+  .tap.cold { background: var(--cold-bg); color: var(--cold); }
+  .tap.very { background: var(--danger); color: #fff; }
+  .tap:active { transform: scale(.98); }
+  .tempRow { display: flex; gap: 8px; margin-top: 8px; }
+  .tempRow input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; }
+  .done { margin-left: 1.9em; font-weight: 600; }
+  .done.WARM, .done.NORMAL { color: var(--warm); }
+  .alertBox { border-radius: 12px; padding: 12px; margin-top: 6px; }
+  .alertBox.watch { background: var(--cold-bg); }
+  .alertBox.urgent { background: var(--danger-bg); }
+  .alertBox h3 { margin: 0 0 6px; font-size: 17px; }
+  .alertBox ul { margin: 6px 0; padding-left: 20px; }
+  .count { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .more { width: 100%; }
+  .mic { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom));
+    border: 0; border-radius: 999px; background: var(--teal); color: #fff; padding: 16px 26px; font-size: 17px;
+    font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.18); display: flex; gap: 10px; align-items: center; z-index: 6; }
+  .mic.rec { background: var(--danger); }
+  .mic .dot { width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+  .mic.rec .dot { animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .sheet { position: fixed; inset: auto 0 0 0; background: #fff; border-radius: 18px 18px 0 0; z-index: 8;
+    box-shadow: 0 -8px 30px rgba(0,0,0,.18); padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); max-height: 80vh; overflow: auto; }
+  .sheet h3 { margin: 0 0 8px; }
+  .sheet .quote { background: #f4f1ea; border-radius: 10px; padding: 10px 12px; font-style: italic; color: var(--muted); }
+  .sheet .result { border-left: 4px solid var(--danger); padding: 8px 12px; margin: 10px 0; background: var(--danger-bg); border-radius: 0 10px 10px 0; }
+  .sheet .result.watch { border-color: var(--cold); background: var(--cold-bg); }
+  .sheet .result.none { border-color: var(--warm); background: var(--warm-bg); }
+  .sheet textarea { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-height: 70px; }
+  .shade { position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 7; }
+  .timeline { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14px; color: var(--muted); }
+  .timeline li { padding: 3px 0 3px 14px; border-left: 2px solid var(--line); margin-left: 4px; }
+  .timeline time { font-variant-numeric: tabular-nums; color: var(--ink); margin-right: 6px; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .row .btn { flex: 1; }
+  .btn.going { background: var(--teal); color: #fff; }
+  .btn.resolved { background: var(--warm); color: #fff; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 16px; }
+  .toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff;
+    padding: 10px 16px; border-radius: 10px; z-index: 9; font-size: 15px; max-width: 90vw; }
+  .closed { opacity: .75; }
+  .closed .name::after { content: " ✓"; color: var(--warm); }
+  .note { font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">शिशु सुरक्षा</h1>
+  <span class="who" id="who"></span>
+  <div class="langs" id="langs"></div>
+</header>
+<main id="main"><div class="empty">…</div></main>
+<script>
+(() => {
+'use strict';
+// ---------- Words (Hindi, English, Tamil) ----------
+const W = {
+  hi: {
+    nurse: 'नर्स', title: 'शिशु सुरक्षा', noLink: 'अपना निजी लिंक खोलें। यह लिंक आपके सुपरवाइज़र देंगे।',
+    pushAsk: 'शाम की सूची और चेतावनी फ़ोन पर पाने के लिए सूचना चालू करें।', pushBtn: 'सूचना चालू करें',
+    pushOn: 'सूचना चालू है', pushBlocked: 'सूचना बंद है। ब्राउज़र की सेटिंग में इस साइट के लिए सूचना चालू करें।',
+    tonight: 'कल की सूची', play: '▶ आवाज़ सुनें', noList: 'अभी कोई सूची नहीं। शाम 6 बजे सूची आएगी।',
+    warm: 'गर्म', cold: 'छूने पर ठंडा', very: 'बहुत ठंडा', temp: 'तापमान (जैसे 36.5)', send: 'भेजें',
+    days: 'दिन', more: n => `और शिशु (${n})`, mic: 'बोलकर बताएँ', stop: 'रोकें', listening: 'सुन रहे हैं… बोलें, फिर रोकें दबाएँ',
+    thinking: 'समझ रहे हैं…', heard: 'आपने कहा', type: 'या यहाँ लिखें', analyze: 'भेजें', close: 'ठीक है',
+    whichBaby: 'यह किस शिशु के बारे में है?', nothing: 'कोई ख़तरे का संकेत नहीं मिला। अगर कुछ ग़लत लगे तो बटन दबाएँ।',
+    agentErr: 'समझ नहीं पाए। कृपया बटन दबाकर बताएँ।',
+    watchTitle: 'हल्का ठंडा — गर्म रखें', urgentTitle: 'ख़तरा — नर्स को सूचना गई',
+    steps: ['माँ की छाती से त्वचा से त्वचा लगाएँ', 'सिर, हाथ, पैर ढकें', 'दूध पिलाते रहें', 'कमरा गर्म रखें, खिड़की बंद'],
+    next1: 'नर्स को सूचना', next2: 'स्वास्थ्य केंद्र को सूचना', next3: 'अंतिम चेतावनी', in: 'में',
+    going: n => `${n} आ रही हैं`, recheck: 'नया तापमान', board: 'खुली चेतावनियाँ', closedH: 'पिछले 24 घंटे में बंद',
+    noAlerts: 'कोई खुली चेतावनी नहीं ✓', btnGoing: 'मैं जा रही हूँ', btnResolved: 'ठीक हो गया',
+    confirmResolved: 'क्या आपने शिशु को देख लिया है और वह ठीक है?', asha: 'आशा', level: 'स्तर',
+    reasons: { FIRST_WEEK: 'पहला हफ़्ता', NO_VISIT: 'विज़िट तय नहीं', VERY_LBW: 'बहुत कम वज़न', LBW: 'कम वज़न', WAS_COLD: 'पिछली बार ठंडा' },
+    signs: { NOT_FEEDING: 'दूध नहीं पी रहा', LETHARGY: 'सुस्त', FAST_BREATHING: 'तेज़ साँस', CHEST_INDRAWING: 'छाती धँस रही', CONVULSIONS: 'झटके', COLD_TO_TOUCH: 'छूने पर ठंडा', HOT_TO_TOUCH: 'बुखार', YELLOW_PALMS_SOLES: 'हथेली-तलवे पीले', UMBILICUS_INFECTED: 'नाल में संक्रमण' },
+    ev: { WATCH: 'हल्का ठंडा दर्ज', URGENT: 'ख़तरा दर्ज', RAISED: 'ख़तरा बढ़ा', READING: 'जाँच', VOICE: 'आवाज़ संदेश', NURSE_ALERTED: 'नर्स को सूचना', PHC_ALERTED: 'स्वास्थ्य केंद्र को सूचना', GOING: 'रास्ते में', RESOLVED: 'ठीक बताया', CLOSED: 'बंद', UNRESOLVED: 'अनसुलझा' },
+    obs: { WARM: 'गर्म', COLD_TOUCH: 'छूने पर ठंडा', VERY_COLD: 'बहुत ठंडा' }, minutes: 'मिनट', overdue: 'समय निकल गया',
+  },
+  en: {
+    nurse: 'The nurse', title: 'Shishu Suraksha', noLink: 'Open your personal link. Your supervisor gives you this link.',
+    pushAsk: 'Turn on notifications to get the evening list and alerts on this phone.', pushBtn: 'Turn on',
+    pushOn: 'Notifications on', pushBlocked: 'Notifications are blocked. Allow them for this site in browser settings.',
+    tonight: "Tomorrow's list", play: '▶ Play voice note', noList: 'No list yet. It arrives at 6 PM.',
+    warm: 'Warm', cold: 'Cold to touch', very: 'Very cold', temp: 'Temperature (e.g. 36.5)', send: 'Send',
+    days: 'days', more: n => `More babies (${n})`, mic: 'Speak', stop: 'Stop', listening: 'Listening… speak, then tap Stop',
+    thinking: 'Understanding…', heard: 'You said', type: 'or type here', analyze: 'Send', close: 'OK',
+    whichBaby: 'Which baby is this about?', nothing: 'No danger sign heard. If something is wrong, tap a button.',
+    agentErr: "Couldn't understand. Please tap a button instead.",
+    watchTitle: 'Slightly cold — keep warm', urgentTitle: 'Danger — nurse alerted',
+    steps: ["Skin-to-skin on the mother's chest", 'Cover head, hands and feet', 'Keep breastfeeding', 'Warm the room, close windows'],
+    next1: 'Nurse alerted', next2: 'Health centre alerted', next3: 'Final warning', in: 'in',
+    going: n => `${n} is on the way`, recheck: 'New temperature', board: 'Open alerts', closedH: 'Closed in the last 24 hours',
+    noAlerts: 'No open alerts ✓', btnGoing: "I'm going", btnResolved: 'Resolved',
+    confirmResolved: 'Have you seen the baby and is the baby fine?', asha: 'ASHA', level: 'Level',
+    reasons: { FIRST_WEEK: 'first week', NO_VISIT: 'no visit due', VERY_LBW: 'very low weight', LBW: 'low weight', WAS_COLD: 'was cold' },
+    signs: { NOT_FEEDING: 'not feeding', LETHARGY: 'lethargic', FAST_BREATHING: 'fast breathing', CHEST_INDRAWING: 'chest indrawing', CONVULSIONS: 'convulsions', COLD_TO_TOUCH: 'cold to touch', HOT_TO_TOUCH: 'fever', YELLOW_PALMS_SOLES: 'yellow palms/soles', UMBILICUS_INFECTED: 'cord infected' },
+    ev: { WATCH: 'Cold to touch', URGENT: 'Danger reported', RAISED: 'Raised to urgent', READING: 'Check', VOICE: 'Voice note', NURSE_ALERTED: 'Nurse alerted', PHC_ALERTED: 'Health centre alerted', GOING: 'On the way', RESOLVED: 'Marked resolved', CLOSED: 'Closed', UNRESOLVED: 'Unresolved' },
+    obs: { WARM: 'warm', COLD_TOUCH: 'cold to touch', VERY_COLD: 'very cold' }, minutes: 'min', overdue: 'overdue',
+  },
+  ta: {
+    title: 'சிசு சுரக்‌ஷா', tonight: 'நாளைய பட்டியல்', warm: 'சூடு', cold: 'தொட்டால் குளிர்', very: 'மிகவும் குளிர்',
+    send: 'அனுப்பு', days: 'நாள்', mic: 'பேசுங்கள்', stop: 'நிறுத்து', play: '▶ குரல் செய்தி',
+    btnGoing: 'நான் போகிறேன்', btnResolved: 'சரியாகிவிட்டது', board: 'திறந்த எச்சரிக்கைகள்',
+  },
+};
+const say = (k) => (W[lang] && W[lang][k] !== undefined ? W[lang][k] : W.en[k]);
+const sub = (group, k) => ((W[lang] && W[lang][group] && W[lang][group][k]) || W.en[group][k] || k);
+
+// ---------- State ----------
+const qs = new URLSearchParams(location.search);
+if (qs.get('t')) { localStorage.setItem('t', qs.get('t')); history.replaceState(null, '', '/' + location.hash); }
+const token = localStorage.getItem('t');
+let me = null, lang = 'hi', data = null, showAll = false, timer = null;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    method: opts.body ? 'POST' : 'GET',
+    headers: { 'x-token': token, 'content-type': 'application/json' },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  if (!res.ok && res.status !== 200) throw new Error((await res.json().catch(() => ({}))).error || res.status);
+  return res.json();
+}
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
+}
+
+// ---------- Notifications ----------
+function b64ToBytes(b64) {
+  const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
+}
+async function enablePush() {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast(say('pushBlocked')); return; }
+    const subn = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(me.vapidPublicKey) });
+    await api('/api/push', { body: { subscription: subn.toJSON() } });
+    me.pushOn = true; toast(say('pushOn')); render();
+  } catch (e) { toast(String(e.message || e)); }
+}
+function pushBanner() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !me.vapidPublicKey) return '';
+  if (Notification.permission === 'granted' && me.pushOn) return '';
+  if (Notification.permission === 'denied') return `<div class="banner"><p>${esc(say('pushBlocked'))}</p></div>`;
+  return `<div class="banner"><p>🔔 ${esc(say('pushAsk'))}</p><button class="btn primary" data-act="push">${esc(say('pushBtn'))}</button></div>`;
+}
+
+// ---------- Time ----------
+const hhmm = (iso) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+function countdown(iso) {
+  const ms = Date.parse(iso) - Date.now();
+  if (ms <= 0) return say('overdue');
+  const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000);
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+const nextStep = (level) => say(level <= 1 ? 'next1' : level === 2 ? 'next2' : 'next3');
+
+// ---------- ASHA view ----------
+function babyCard(b) {
+  const a = b.alert;
+  const cls = a ? (a.level >= 2 || a.startedAs === 'URGENT' ? 'alert-urgent' : 'alert-watch') : '';
+  const reasons = (b.reasons || []).map((r) => `<span class="chip">${esc(sub('reasons', r))}</span>`).join('');
+  const signs = a ? (a.signs || []).map((s) => `<span class="chip sign">${esc(sub('signs', s))}</span>`).join('') : '';
+  const temp = b.minC !== null ? `❄️ ${b.minC}°C` : '';
+  let body;
+  if (a) {
+    const urgent = a.level >= 2 || a.startedAs === 'URGENT';
+    body = `<div class="alertBox ${urgent ? 'urgent' : 'watch'}">
+      <h3>${urgent ? '🚨 ' + esc(say('urgentTitle')) : '⚠️ ' + esc(say('watchTitle'))}</h3>
+      <ul>${say('steps').map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+      ${a.goingBy ? `<p><b>🏃‍♀️ ${esc(say('going')(say('nurse')))}</b></p>` : ''}
+      ${a.deadline ? `<p>${esc(nextStep(a.level))} ${esc(say('in'))} <span class="count" data-deadline="${esc(a.deadline)}">${countdown(a.deadline)}</span></p>` : ''}
+      <div class="tempRow"><input inputmode="decimal" placeholder="${esc(say('recheck'))} (36.5)" data-temp="${esc(b.id)}">
+        <button class="btn primary" data-act="temp" data-id="${esc(b.id)}">${esc(say('send'))}</button></div>
+    </div>`;
+  } else if (b.last !== null && b.last !== undefined && b.last !== 'NORMAL') {
+    const shown = typeof b.last === 'number' ? `${b.last}°C` : sub('obs', b.last);
+    body = `<p class="done ${esc(b.last)}">✓ ${esc(shown)}</p>${taps(b, true)}`;
+  } else {
+    body = taps(b, false);
+  }
+  return `<section class="card ${cls}" id="baby-${esc(b.id)}">
+    <div class="top"><span class="num">${b.n}.</span><span class="name">${esc(b.label)}</span><span class="temp">${esc(temp)}</span></div>
+    <div class="meta">${esc(b.village)} · ${b.ageDays} ${esc(say('days'))} · ${b.weightKg} kg</div>
+    <div class="chips">${reasons}${signs}</div>${body}</section>`;
+}
+function taps(b, small) {
+  return `<div class="taps" ${small ? 'style="opacity:.8"' : ''}>
+      <button class="tap warm" data-act="obs" data-obs="WARM" data-id="${esc(b.id)}">✅ ${esc(say('warm'))}</button>
+      <button class="tap cold" data-act="obs" data-obs="COLD_TOUCH" data-id="${esc(b.id)}">⚠️ ${esc(say('cold'))}</button>
+      <button class="tap very" data-act="obs" data-obs="VERY_COLD" data-id="${esc(b.id)}">🚨 ${esc(say('very'))}</button>
+    </div>
+    <div class="tempRow"><input inputmode="decimal" placeholder="${esc(say('temp'))}" data-temp="${esc(b.id)}">
+      <button class="btn ghost" data-act="temp" data-id="${esc(b.id)}">${esc(say('send'))}</button></div>`;
+}
+function ashaView() {
+  if (!data || !data.babies.length) return pushBanner() + `<div class="empty">${esc(say('noList'))}</div>`;
+  const list = data.babies;
+  const shown = showAll ? list : list.slice(0, 3);
+  // Babies with an open alert always stay visible.
+  const extra = showAll ? [] : list.slice(3).filter((b) => b.alert);
+  const hidden = list.length - shown.length - extra.length;
+  return pushBanner() + `
+    <div class="tonight"><span class="date">${esc(say('tonight'))} · ${esc(data.date)}</span>
+      ${data.hasVoice ? `<button class="btn ghost" data-act="play">${esc(say('play'))}</button>` : ''}</div>
+    ${[...shown, ...extra].map(babyCard).join('')}
+    ${hidden > 0 ? `<button class="btn ghost more" data-act="more">${esc(say('more')(hidden))}</button>` : ''}
+    <button class="mic" id="mic" data-act="mic"><span class="dot"></span><span>🎙 ${esc(say('mic'))}</span></button>`;
+}
+
+// ---------- Nurse / health centre board ----------
+function alertCard(a) {
+  const urgent = a.level >= 2 || a.startedAs === 'URGENT';
+  const open = a.status === 'OPEN';
+  const signs = (a.signs || []).map((s) => `<span class="chip sign">${esc(sub('signs', s))}</span>`).join('');
+  const events = (a.events || []).map((e) => {
+    const what = [sub('ev', e.kind), e.tempC !== undefined ? `${e.tempC}°C` : '', (e.signs || []).map((s) => sub('signs', s)).join(', ')]
+      .filter(Boolean).join(' · ');
+    return `<li><time>${hhmm(e.at)}</time>${esc(what)}${e.byName ? ` — ${esc(e.byName)}` : ''}</li>`;
+  }).join('');
+  const total = a.closedAt ? Math.max(1, Math.round((Date.parse(a.closedAt) - Date.parse(a.createdAt)) / 60000)) : null;
+  return `<section class="card ${open ? (urgent ? 'alert-urgent' : 'alert-watch') : 'closed'}" id="alert-${esc(a.id)}">
+    <div class="top"><span class="name">${urgent && open ? '🚨' : open ? '⚠️' : ''} ${esc(a.baby)}</span>
+      <span class="temp">${a.lastTempC !== null ? esc(a.lastTempC + '°C') : ''}</span></div>
+    <div class="meta" style="margin-left:0">${esc(a.village || '')} · ${a.ageDays ?? '?'} ${esc(say('days'))} · ${a.weightKg ?? '?'} kg · ${esc(say('asha'))}: ${esc(a.asha || '')}</div>
+    <div class="chips" style="margin-left:0">${signs}<span class="chip">${esc(say('level'))} ${a.level}</span></div>
+    ${a.handover ? `<p>📝 ${esc(a.handover)}</p>` : ''}
+    ${open && a.going ? `<p><b>🏃‍♀️ ${esc(say('going')(a.going))}</b></p>` : ''}
+    ${open && a.deadline ? `<p>${esc(nextStep(a.level))} ${esc(say('in'))} <span class="count" data-deadline="${esc(a.deadline)}">${countdown(a.deadline)}</span></p>` : ''}
+    ${total ? `<p class="note">✓ ${total} ${esc(say('minutes'))}</p>` : ''}
+    <ul class="timeline">${events}</ul>
+    ${open && me.role !== 'ASHA' ? `<div class="row">
+      ${a.going ? '' : `<button class="btn going" data-act="going" data-id="${esc(a.id)}">${esc(say('btnGoing'))}</button>`}
+      <button class="btn resolved" data-act="resolved" data-id="${esc(a.id)}">${esc(say('btnResolved'))}</button></div>` : ''}
+  </section>`;
+}
+function boardView() {
+  const open = data.alerts.filter((a) => a.status === 'OPEN');
+  const closed = data.alerts.filter((a) => a.status !== 'OPEN');
+  return pushBanner() + `<h2>${esc(say('board'))}</h2>
+    ${open.length ? open.map(alertCard).join('') : `<div class="empty">${esc(say('noAlerts'))}</div>`}
+    ${closed.length ? `<h2>${esc(say('closedH'))}</h2>${closed.map(alertCard).join('')}` : ''}`;
+}
+
+// ---------- Render & refresh ----------
+function render() {
+  $('#title').textContent = say('title');
+  document.documentElement.lang = lang;
+  $('#who').textContent = me ? me.name : '';
+  $('#langs').innerHTML = ['hi', 'en', 'ta'].map((l) =>
+    `<button data-act="lang" data-lang="${l}" class="${l === lang ? 'on' : ''}">${{ hi: 'हि', en: 'EN', ta: 'த' }[l]}</button>`).join('');
+  if (!me) return;
+  const keepScroll = window.scrollY;
+  $('#main').innerHTML = me.role === 'ASHA' ? ashaView() : boardView();
+  window.scrollTo(0, keepScroll);
+}
+async function refresh() {
+  if (!me) return;
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') return; // don't wipe what she's typing
+  data = me.role === 'ASHA' ? await api('/api/tonight') : await api('/api/alerts');
+  render();
+}
+setInterval(() => {
+  document.querySelectorAll('[data-deadline]').forEach((el) => { el.textContent = countdown(el.dataset.deadline); });
+}, 1000);
+
+// ---------- Actions ----------
+document.addEventListener('click', async (ev) => {
+  const el = ev.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+  try {
+    if (act === 'lang') { lang = el.dataset.lang; me && api('/api/lang', { body: { lang } }).then(refresh); render(); return; }
+    if (act === 'push') return enablePush();
+    if (act === 'more') { showAll = true; render(); return; }
+    if (act === 'play') return playWithToken();
+    if (act === 'obs') {
+      el.disabled = true;
+      const r = await api('/api/check', { body: { babyId: el.dataset.id, observation: el.dataset.obs } });
+      afterCheck(r); return;
+    }
+    if (act === 'temp') {
+      const input = document.querySelector(`input[data-temp="${el.dataset.id}"]`);
+      if (!input.value.trim()) { input.focus(); return; }
+      const r = await api('/api/check', { body: { babyId: el.dataset.id, temp: input.value } });
+      if (r.error) { toast(r.error === 'temperature' ? say('temp') : r.error); return; }
+      input.blur(); afterCheck(r); return;
+    }
+    if (act === 'going' || act === 'resolved') {
+      if (act === 'resolved' && !confirm(say('confirmResolved'))) return;
+      el.disabled = true;
+      await api(`/api/alerts/${el.dataset.id}/action`, { body: { action: act === 'going' ? 'GOING' : 'RESOLVED' } });
+      await refresh(); return;
+    }
+    if (act === 'mic') return toggleMic();
+    if (act === 'sheet-close') return closeSheet();
+    if (act === 'sheet-text') {
+      const text = $('#noteText').value.trim(); if (!text) return;
+      return sendVoice({ text });
+    }
+    if (act === 'pick') {
+      const signs = JSON.parse(el.dataset.signs || '[]'); const temp = el.dataset.temp || undefined;
+      const r = await api('/api/check', { body: { babyId: el.dataset.id, signs, temp } });
+      closeSheet(); afterCheck(r); return;
+    }
+  } catch (e) { toast(String(e.message || e)); el.disabled = false; }
+});
+async function playWithToken() {
+  const res = await fetch('/api/tonight/audio', { headers: { 'x-token': token } });
+  if (!res.ok) return toast(say('noList'));
+  new Audio(URL.createObjectURL(await res.blob())).play();
+}
+function afterCheck(r) {
+  if (r && r.message) toast(r.message.replace(/<[^>]+>/g, '').split('\n')[0]);
+  document.activeElement && document.activeElement.blur();
+  refresh();
+}
+
+// ---------- Voice note ----------
+let rec = null, chunks = [], stopTimer = null;
+async function toggleMic() {
+  if (rec && rec.state === 'recording') { rec.stop(); return; }
+  openSheet(`<h3>🎙 ${esc(say('listening'))}</h3>
+    <p class="note">${esc(say('type'))}</p><textarea id="noteText"></textarea>
+    <div class="row"><button class="btn ghost" data-act="sheet-close">✕</button>
+    <button class="btn primary" data-act="sheet-text">${esc(say('analyze'))}</button></div>`);
+  if (!navigator.mediaDevices || !window.MediaRecorder) return; // typing still works
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((m) => MediaRecorder.isTypeSupported(m)) || '';
+    rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    chunks = [];
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.onstop = async () => {
+      clearTimeout(stopTimer);
+      stream.getTracks().forEach((t) => t.stop());
+      $('#mic') && ($('#mic').classList.remove('rec'), $('#mic').lastElementChild.textContent = '🎙 ' + say('mic'));
+      const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+      if (blob.size < 1500) return;
+      const b64 = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+      sendVoice({ audio: b64, mime: blob.type });
+    };
+    rec.start();
+    $('#mic').classList.add('rec'); $('#mic').lastElementChild.textContent = '■ ' + say('stop');
+    stopTimer = setTimeout(() => rec.state === 'recording' && rec.stop(), 30000);
+  } catch (e) { toast(String(e.message || e)); }
+}
+async function sendVoice(payload) {
+  openSheet(`<h3>⏳ ${esc(say('thinking'))}</h3>`);
+  let r;
+  try { r = await api('/api/voice', { body: payload }); } catch (e) { r = { error: String(e.message || e) }; }
+  const parts = [];
+  if (r.transcript) parts.push(`<p class="note">${esc(say('heard'))}:</p><p class="quote">“${esc(r.transcript)}”</p>`);
+  for (const x of r.results || []) {
+    const cls = x.severity === 'URGENT' ? '' : x.severity === 'WATCH' ? 'watch' : 'none';
+    const signs = (x.signs || []).map((s) => sub('signs', s)).join(', ');
+    parts.push(`<div class="result ${cls}">${esc((x.message || '').replace(/<[^>]+>/g, '').split('\n')[0])}
+      ${signs ? `<br><b>${esc(signs)}</b>` : ''}${x.handover ? `<br><span class="note">📝 ${esc(x.handover)}</span>` : ''}</div>`);
+  }
+  for (const u of r.unmatched || []) {
+    const signs = (u.signs || []).map((s) => sub('signs', s)).join(', ');
+    parts.push(`<div class="result"><b>${esc(say('whichBaby'))}</b><br>${esc(signs)}${u.tempC ? ' · ' + u.tempC + '°C' : ''}
+      <div class="row" style="flex-wrap:wrap">${(data.babies || []).map((b) =>
+        `<button class="btn ghost" data-act="pick" data-id="${esc(b.id)}" data-signs='${esc(JSON.stringify(u.signs || []))}' data-temp="${esc(u.tempC ?? '')}">${b.n}. ${esc(b.label)}</button>`).join('')}</div></div>`);
+  }
+  if (r.question) parts.push(`<p><b>❓ ${esc(r.question)}</b></p>`);
+  if (r.error && !(r.results || []).length) parts.push(`<p><b>${esc(say('agentErr'))}</b></p>`);
+  else if (!(r.results || []).length && !(r.unmatched || []).length) parts.push(`<p>${esc(say('nothing'))}</p>`);
+  parts.push(`<div class="row"><button class="btn primary" data-act="sheet-close">${esc(say('close'))}</button></div>`);
+  openSheet(parts.join(''));
+  refresh();
+}
+function openSheet(html) {
+  closeSheet(true);
+  const shade = document.createElement('div'); shade.className = 'shade'; shade.id = 'shade';
+  shade.onclick = () => { if (!(rec && rec.state === 'recording')) closeSheet(); };
+  const s = document.createElement('div'); s.className = 'sheet'; s.id = 'sheet'; s.innerHTML = html;
+  document.body.append(shade, s);
+}
+function closeSheet(keepRec) {
+  if (!keepRec && rec && rec.state === 'recording') rec.stop();
+  $('#sheet') && $('#sheet').remove(); $('#shade') && $('#shade').remove();
+}
+
+// ---------- Start ----------
+async function start() {
+  if (!token) { render(); $('#main').innerHTML = `<div class="empty">${esc(W.hi.noLink)}<br><br>${esc(W.en.noLink)}</div>`; return; }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'refresh') refresh();
+      if (e.data && e.data.type === 'open') { location.hash = (e.data.url || '').split('#')[1] || ''; refresh(); }
+    });
+  }
+  try { me = await api('/api/me'); } catch (e) { $('#main').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  lang = me.lang || 'hi';
+  await refresh();
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  timer = setInterval(refresh, 10000);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refresh());
+}
+start();
+})();
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@
   "name": "asha-alert",
   "version": "0.1.0",
   "private": true,
-  "description": "Cold-wave newborn alert system for ASHA workers (Telegram + AWS)",
+  "description": "Cold-wave newborn alert system for ASHA workers (web page + phone notifications + voice agent, on AWS)",
   "scripts": {
     "build": "tsc --noEmit",
     "synth": "cdk synth",
@@ -11,24 +11,34 @@
     "seed": "tsx scripts/seed.ts",
     "set-webhook": "tsx scripts/set-webhook.ts",
     "evening": "tsx scripts/run-evening.ts",
-    "simulate": "tsx scripts/simulate.ts"
+    "simulate": "tsx scripts/simulate.ts",
+    "test": "node --import tsx --test test/*.test.ts",
+    "links": "tsx scripts/links.ts",
+    "setup-push": "tsx scripts/setup-push.ts",
+    "eval-agent": "tsx scripts/eval-agent.ts"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.145",
     "@types/node": "^22.10.0",
+    "@types/web-push": "^3.6.4",
     "aws-cdk": "^2.170.0",
     "esbuild": "^0.24.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0"
   },
   "dependencies": {
+    "@anthropic-ai/bedrock-sdk": "^1.4.0",
+    "@anthropic-ai/sdk": "^1.23.0",
     "@aws-sdk/client-dynamodb": "^3.700.0",
     "@aws-sdk/client-lambda": "^3.1193.0",
     "@aws-sdk/client-polly": "^3.1193.0",
+    "@aws-sdk/client-s3": "^3.1194.0",
     "@aws-sdk/client-sfn": "^3.1194.0",
     "@aws-sdk/client-ssm": "^3.700.0",
+    "@aws-sdk/client-transcribe": "^3.1194.0",
     "@aws-sdk/lib-dynamodb": "^3.700.0",
     "aws-cdk-lib": "^2.170.0",
-    "constructs": "^10.4.0"
+    "constructs": "^10.4.0",
+    "web-push": "^4.0.0"
   }
 }

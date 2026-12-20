@@ -27,4 +27,13 @@ export interface Person {
   chatId?: string;
   nurseId?: string;
   phcId?: string;
+  /** Secret part of the person's personal link (opens the web page signed in). */
+  linkToken?: string;
+  /** Web Push subscriptions, one per browser that tapped "Allow notifications". */
+  pushSubs?: PushSub[];
+}
+
+export interface PushSub {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
 }

@@ -10,7 +10,7 @@ export interface AlertInfo {
   village: string;
   age: number;     // days
   kg: number;
-  t: number;       // latest °C
+  t: number | string; // latest °C, or '—' if no thermometer reading yet
   time: string;    // HH:MM IST of that reading
   asha: string;    // may contain a tap-to-chat link
   nurse: string;
@@ -32,14 +32,24 @@ interface AlertStrings {
   coldStress: (b: string, t: number) => string;
   fever: (b: string, t: number) => string;
   hypo: (b: string, t: number, mins: number) => string;
-  stillCold: (b: string, t: number) => string;
+  stillCold: (b: string, t: number | string) => string;
   alertNurse: (p: AlertInfo) => string;
   alertPhc: (p: AlertInfo) => string;
   escalated: (level: 2 | 3, who: string, b: string) => string;
-  resolved: (b: string, t: number, mins: number) => string;
+  resolved: (b: string, t: number | string, mins: number) => string;
   unresolved: (b: string, mins: number) => string;
   noOpenAlerts: string;
-  openAlert: (b: string, t: number, level: number, mins: number) => string;
+  openAlert: (b: string, t: number | string, level: number, mins: number) => string;
+  /** Very cold or a danger sign: the nurse is alerted at once, warming starts now. */
+  urgentNow: (b: string, what: string) => string;
+  /** Cold to touch / slightly cold: warming steps and a recheck timer. */
+  watchStarted: (b: string, what: string, mins: number) => string;
+  /** Told to the ASHA when the nurse taps "I'm going". */
+  nurseGoing: (nurse: string, b: string) => string;
+  /** Closed by a nurse / health centre tap instead of a reading. */
+  resolvedBy: (b: string, who: string, mins: number) => string;
+  /** Heading before the danger signs in the nurse alert. */
+  signsLabel: string;
 }
 
 const hi: AlertStrings = {
@@ -89,6 +99,22 @@ const hi: AlertStrings = {
   unresolved: (b, mins) => `⛔ <b>अब भी अनसुलझा</b>: ${b} — ${mins} मिनट से सुरक्षित तापमान नहीं। तुरंत कार्रवाई करें।`,
   noOpenAlerts: '✅ कोई खुली चेतावनी नहीं।',
   openAlert: (b, t, level, mins) => `🚨 ${b} — ${t}°C · स्तर ${level} · ${mins} मिनट से`,
+  urgentNow: (b, what) => [
+    `🚨 ${b}: ${what} — <b>ख़तरे का संकेत</b>`,
+    '<b>नर्स को अभी सूचना भेज दी गई है।</b> तब तक:',
+    '• शिशु को माँ की छाती से त्वचा से त्वचा लगाएँ',
+    '• सिर, हाथ और पैर ढकें',
+    '• स्तनपान कराते रहें',
+    'तापमान लेकर भेजें। सुरक्षित तापमान (36.5°C) आने पर ही चेतावनी बंद होगी।',
+  ].join('\n'),
+  watchStarted: (b, what, mins) => [
+    `⚠️ ${b}: ${what} — हल्का ठंडा`,
+    '• माँ की छाती से लगाएँ, सिर-पैर ढकें, दूध पिलाएँ',
+    `<b>${mins} मिनट</b> बाद फिर जाँचें। तब भी ठंडा रहा तो नर्स को सूचना जाएगी।`,
+  ].join('\n'),
+  nurseGoing: (nurse, b) => `🏃‍♀️ नर्स ${nurse} ${b} के लिए आ रही हैं। शिशु को गर्म रखें।`,
+  resolvedBy: (b, who, mins) => `✅ <b>चेतावनी बंद</b>: ${who} ने ${b} को देख लिया। कुल समय: ${mins} मिनट।`,
+  signsLabel: 'ख़तरे के संकेत',
 };
 
 const ta: AlertStrings = {
@@ -138,6 +164,22 @@ const ta: AlertStrings = {
   unresolved: (b, mins) => `⛔ <b>இன்னும் தீர்க்கப்படவில்லை</b>: ${b} — ${mins} நிமிடமாகப் பாதுகாப்பான வெப்பநிலை இல்லை. உடனடி நடவடிக்கை தேவை.`,
   noOpenAlerts: '✅ திறந்த எச்சரிக்கைகள் இல்லை.',
   openAlert: (b, t, level, mins) => `🚨 ${b} — ${t}°C · நிலை ${level} · ${mins} நிமிடமாக`,
+  urgentNow: (b, what) => [
+    `🚨 ${b}: ${what} — <b>ஆபத்து அறிகுறி</b>`,
+    '<b>செவிலியருக்கு இப்போதே தகவல் அனுப்பப்பட்டது.</b> அதுவரை:',
+    '• குழந்தையை தாயின் மார்போடு தோலோடு தோல் வைக்கவும்',
+    '• தலை, கை, கால்களை மூடவும்',
+    '• தாய்ப்பால் கொடுக்கவும்',
+    'வெப்பநிலையை அனுப்புங்கள். பாதுகாப்பான வெப்பநிலை (36.5°C) வந்தால் மட்டுமே எச்சரிக்கை மூடப்படும்.',
+  ].join('\n'),
+  watchStarted: (b, what, mins) => [
+    `⚠️ ${b}: ${what} — சற்று குளிர்`,
+    '• தாயின் மார்போடு வைக்கவும், தலை-கால் மூடவும், பால் கொடுக்கவும்',
+    `<b>${mins} நிமிடத்தில்</b> மீண்டும் பாருங்கள். அப்போதும் குளிராக இருந்தால் செவிலியருக்கு தகவல் போகும்.`,
+  ].join('\n'),
+  nurseGoing: (nurse, b) => `🏃‍♀️ செவிலியர் ${nurse} ${b} க்காக வருகிறார். குழந்தையை சூடாக வைக்கவும்.`,
+  resolvedBy: (b, who, mins) => `✅ <b>எச்சரிக்கை மூடப்பட்டது</b>: ${who} ${b} ஐ பார்த்துவிட்டார். மொத்த நேரம்: ${mins} நிமிடம்.`,
+  signsLabel: 'ஆபத்து அறிகுறிகள்',
 };
 
 const en: AlertStrings = {
@@ -187,6 +229,22 @@ const en: AlertStrings = {
   unresolved: (b, mins) => `⛔ <b>Still unresolved</b>: ${b} — no safe reading for ${mins} min. Urgent action needed.`,
   noOpenAlerts: '✅ No open alerts.',
   openAlert: (b, t, level, mins) => `🚨 ${b} — ${t}°C · level ${level} · ${mins} min`,
+  urgentNow: (b, what) => [
+    `🚨 ${b}: ${what} — <b>danger sign</b>`,
+    '<b>The nurse has been alerted now.</b> Until she comes:',
+    '• Skin-to-skin on the mother\'s chest',
+    '• Cover head, hands and feet',
+    '• Keep breastfeeding',
+    'Send the temperature. The alert closes only on a safe reading (36.5°C).',
+  ].join('\n'),
+  watchStarted: (b, what, mins) => [
+    `⚠️ ${b}: ${what} — slightly cold`,
+    '• Skin-to-skin, cover head and feet, breastfeed',
+    `Check again in <b>${mins} minutes</b>. If still cold, the nurse will be alerted.`,
+  ].join('\n'),
+  nurseGoing: (nurse, b) => `🏃‍♀️ Nurse ${nurse} is on her way to ${b}. Keep the baby warm.`,
+  resolvedBy: (b, who, mins) => `✅ <b>Alert closed</b>: ${who} has seen ${b}. Total time: ${mins} min.`,
+  signsLabel: 'Danger signs',
 };
 
 export const A: Record<Lang, AlertStrings> = { hi, ta, en };

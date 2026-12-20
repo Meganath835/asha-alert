@@ -10,6 +10,7 @@ import { Lang, local } from './i18n';
 import { A, AlertInfo } from './i18n-alerts';
 import { daysBetween } from './ranking';
 import { esc, sendMessage } from './telegram';
+import { plain, pushTo } from './push';
 
 export interface Alert {
   id: string;
@@ -18,14 +19,49 @@ export interface Alert {
   status: 'OPEN' | 'CLOSED';
   level: 1 | 2 | 3;
   createdAt: string;
-  firstTempC: number;
-  lastTempC: number;
+  firstTempC?: number; // undefined when started by a tap or danger sign, not a thermometer
+  lastTempC?: number;
   lastAt: string;
   notified: string[]; // person ids alerted besides the ASHA (nurse, PHC)
   token?: string;     // Step Functions task token of the current wait
   executionArn?: string;
   safeTempC?: number; // set when a safe reading arrives
   closedAt?: string;
+  /** Severity it started at: WATCH (cold to touch, recheck) or URGENT (nurse at once). */
+  startedAs?: 'WATCH' | 'URGENT';
+  /** When the current wait times out and the next person is alerted (ISO). */
+  deadline?: string;
+  /** Danger signs reported so far (union, never removed). */
+  signs?: string[];
+  /** Nurse handover written by the voice agent, in Hindi and English. */
+  handoverHi?: string;
+  handoverEn?: string;
+  /** Set when the nurse taps "I'm going". */
+  goingBy?: string;
+  /** Set when the nurse or health centre taps "Resolved". */
+  resolvedBy?: string;
+  /** Timeline shown on the health-centre board. */
+  events?: AlertEvent[];
+}
+
+export interface AlertEvent {
+  at: string;
+  kind: 'WATCH' | 'URGENT' | 'RAISED' | 'READING' | 'NURSE_ALERTED' | 'PHC_ALERTED'
+    | 'GOING' | 'RESOLVED' | 'CLOSED' | 'UNRESOLVED' | 'VOICE';
+  by?: string;     // person id
+  tempC?: number;
+  signs?: string[];
+  note?: string;   // e.g. the voice-note transcript
+}
+
+/** Adds one entry to the alert's timeline. */
+export async function addEvent(alertId: string, e: Omit<AlertEvent, 'at'> & { at?: string }) {
+  await db.send(new UpdateCommand({
+    TableName: T.alerts,
+    Key: { id: alertId },
+    UpdateExpression: 'SET events = list_append(if_not_exists(events, :empty), :e)',
+    ExpressionAttributeValues: { ':e': [{ at: new Date().toISOString(), ...e }], ':empty': [] },
+  }));
 }
 
 /** Minutes to wait at each level before escalating: [ASHA, nurse, health centre]. */
@@ -87,7 +123,7 @@ export function alertInfo(c: AlertContext, lang: Lang): AlertInfo {
     village: esc(local(c.village, 'name', lang)),
     age: daysBetween(c.baby.dob, new Date().toISOString().slice(0, 10)),
     kg: c.baby.weightKg,
-    t: c.alert.lastTempC,
+    t: c.alert.lastTempC ?? '—',
     time: istTime(c.alert.lastAt),
     asha: chatLink(c.asha, lang),
     nurse: chatLink(c.nurse, lang),
@@ -96,15 +132,26 @@ export function alertInfo(c: AlertContext, lang: Lang): AlertInfo {
 }
 
 /**
- * Sends one message per Telegram chat. With one test account holding
- * several roles, people share a chat, so duplicates are skipped.
+ * Tells each person: a phone notification (Web Push) to every browser they
+ * allowed, plus Telegram if they joined the bot. With one test account holding
+ * several roles, people share a chat, so Telegram duplicates are skipped.
  */
-export async function sendToPeople(people: (Person | undefined)[], build: (lang: Lang, p: Person) => string) {
-  const seen = new Set<string>();
+export async function sendToPeople(
+  people: (Person | undefined)[],
+  build: (lang: Lang, p: Person) => string,
+  opts: { title?: string; url?: string; tag?: string; urgent?: boolean } = {},
+) {
+  const seenChat = new Set<string>();
+  const seenPerson = new Set<string>();
   for (const p of people) {
-    if (!p?.chatId || seen.has(p.chatId)) continue;
-    seen.add(p.chatId);
-    await sendMessage(p.chatId, build(langOf(p), p)).catch((e) => console.error('send failed', p.id, e));
+    if (!p || seenPerson.has(p.id)) continue;
+    seenPerson.add(p.id);
+    const text = build(langOf(p), p);
+    await pushTo(p, { title: opts.title ?? 'Shishu Suraksha', body: plain(text), url: opts.url ?? '/', tag: opts.tag, urgent: opts.urgent })
+      .catch((e) => console.error('push failed', p.id, e));
+    if (!p.chatId || seenChat.has(p.chatId)) continue;
+    seenChat.add(p.chatId);
+    await sendMessage(p.chatId, text).catch((e) => console.error('send failed', p.id, e));
   }
 }
 
@@ -125,8 +172,12 @@ export async function closeAlert(alertId: string): Promise<boolean> {
   }
   const c = await loadContext(alertId);
   const notified = await Promise.all((c.alert.notified ?? []).map((id) => getPerson(id)));
-  const t = c.alert.safeTempC ?? c.alert.lastTempC;
-  await sendToPeople([c.asha, ...notified], (lang) =>
-    A[lang].resolved(esc(babyLabel(c.baby, lang)), t, minutesSince(c.alert.createdAt)));
+  const t = c.alert.safeTempC ?? c.alert.lastTempC ?? '—';
+  await addEvent(alertId, { kind: 'CLOSED', tempC: c.alert.safeTempC, by: c.alert.resolvedBy });
+  const by = c.alert.resolvedBy ? await getPerson(c.alert.resolvedBy) : undefined;
+  await sendToPeople([c.asha, ...notified], (lang) => by && c.alert.safeTempC === undefined
+    ? A[lang].resolvedBy(esc(babyLabel(c.baby, lang)), esc(local(by, 'name', lang)), minutesSince(c.alert.createdAt))
+    : A[lang].resolved(esc(babyLabel(c.baby, lang)), t, minutesSince(c.alert.createdAt)),
+  { tag: `alert-${alertId}`, url: `/#alert-${alertId}` });
   return true;
 }
