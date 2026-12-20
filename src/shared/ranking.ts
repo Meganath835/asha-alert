@@ -49,13 +49,18 @@ export function rankBabies(
     let score = 0;
     const reasons: Reason[] = [];
 
-    // Age: the first week is the most fragile.
-    if (ageDays <= 7) { score += 3; reasons.push('FIRST_WEEK'); }
-    else if (ageDays <= 28) score += 2;
+    // Age: the first week is the most fragile, so it outweighs everything
+    // except very low birth weight plus a cold last reading. A first-week baby
+    // always ranks above an older baby of the same or higher weight in the
+    // same village (tested in test/ranking.test.ts).
+    if (ageDays <= 7) { score += 7; reasons.push('FIRST_WEEK'); }
+    else if (ageDays <= 13) score += 4;
+    else if (ageDays <= 28) score += 3;
     else score += 1;
 
-    // The day 14–42 gap: no planned home visit, so we add one.
-    if (ageDays >= 14 && ageDays <= 42) { score += 2; reasons.push('NO_VISIT'); }
+    // The day 14–42 gap: no planned home visit. Shown as a reason, but it only
+    // breaks ties: it must never lift an older baby above a younger one.
+    if (ageDays >= 14 && ageDays <= 42) { score += 1; reasons.push('NO_VISIT'); }
 
     // Low birth weight loses heat much faster.
     if (baby.weightKg < 2.0) { score += 4; reasons.push('VERY_LBW'); }

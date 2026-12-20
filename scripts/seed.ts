@@ -5,6 +5,7 @@
  *   npm run seed
  */
 import { readFileSync } from 'fs';
+import { randomBytes } from 'crypto';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 
@@ -54,6 +55,9 @@ async function main() {
         ...p,
         ...(existing?.chatId ? { chatId: existing.chatId, joinedAt: existing.joinedAt } : {}),
         ...(existing?.lang ? { lang: existing.lang } : {}),
+        // Personal link for the web page. Kept if it exists so links already sent still work.
+        linkToken: existing?.linkToken ?? randomBytes(18).toString('base64url'),
+        ...(existing?.pushSubs ? { pushSubs: existing.pushSubs } : {}),
       },
     }));
   }
@@ -62,6 +66,7 @@ async function main() {
     await db.send(new PutCommand({ TableName: out.BabiesTable, Item: { ...b, dob: daysAgo(ageDays) } }));
   }
   console.log(`Seeded ${people.length} people, ${villages.length} villages, ${babies.length} babies.`);
+  console.log('Personal links: npm run links');
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

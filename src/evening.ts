@@ -16,6 +16,7 @@ import { textList, voiceScript } from './shared/message';
 import { speech } from './shared/voice';
 import { Lang, local, S, VOICE_LANG } from './shared/i18n';
 import { sendMessage, sendVoice } from './shared/telegram';
+import { plain, pushTo } from './shared/push';
 
 interface EveningInput {
   ashaId?: string;  // only this ASHA
@@ -70,16 +71,7 @@ export async function handler(input: EveningInput = {}) {
         summary.push({ asha: asha.id, lang, babies: ranked.map((r) => `${r.baby.id}:${r.score}`), script, list });
         continue;
       }
-      if (!asha.chatId) {
-        console.warn(`${asha.id} has not joined on Telegram yet; skipping`);
-        summary.push({ asha: asha.id, skipped: 'not joined' });
-        continue;
-      }
-
-      const audio = await speech(script, voiceLang);
-      await sendVoice(asha.chatId, audio, S[lang].caption(local(asha, 'name', lang)));
-      await sendMessage(asha.chatId, list);
-
+      // Save the plan first: the web page shows it even if nothing else works.
       await db.send(new PutCommand({
         TableName: T.plans,
         Item: {
@@ -87,8 +79,28 @@ export async function handler(input: EveningInput = {}) {
           date: forDate,
           babyIds: ranked.map((r) => r.baby.id),
           sentAt: new Date().toISOString(),
+          script,
+          scriptLang: voiceLang,
+          forecast,
         },
       }));
+
+      // Phone notification (opens tonight's list with the voice note).
+      const coldest = Math.min(...ranked.map((r) => forecast[r.baby.villageId]?.minC ?? 99));
+      await pushTo(asha, {
+        title: S[lang].caption(local(asha, 'name', lang)),
+        body: plain(list.split('\n').slice(0, 8).join('\n')),
+        url: '/',
+        tag: `tonight-${forDate}`,
+        urgent: coldest <= 10,
+      }).catch((e) => console.error('push failed', asha.id, e));
+
+      // Telegram as well, for anyone who joined the bot.
+      if (asha.chatId) {
+        const audio = await speech(script, voiceLang);
+        await sendVoice(asha.chatId, audio, S[lang].caption(local(asha, 'name', lang)));
+        await sendMessage(asha.chatId, list);
+      }
       summary.push({ asha: asha.id, sent: ranked.length });
     } catch (err) {
       // One ASHA failing must not stop the others.
