@@ -3,111 +3,144 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f4e5f">
+<meta name="theme-color" content="#f7f4ee">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg">
 <title>Godh</title>
 <style>
+  /* Godh. Direction: steady, plain-spoken, warm. World: a village winter night, a wool
+     blanket, the ruled pages of an ASHA's register. Moment: tonight's coldest number and
+     the cold bars. Signature: a small cold bar beside every temperature. */
   :root {
-    --bg: #fbf7f0; --ink: #1d2327; --muted: #5d6870; --line: #e4ddd1; --card: #ffffff;
-    --teal: #1f4e5f; --warm: #2f7d4f; --warm-bg: #e8f4ec; --cold: #b7700a; --cold-bg: #fdf1dc;
-    --danger: #b3261e; --danger-bg: #fbe9e7; --radius: 14px;
+    --bg: #f7f4ee; --card: #fdfbf7; --raised: #efe9df;
+    --ink: #1f1b16; --ink-2: #5e554a; --muted: #6f665b; --line: rgba(31,27,22,.09);
+    --accent: #1f4e5f; --accent-ink: #1f4e5f;
+    --ok: #2f7d4f; --ok-bg: #e7f1ea; --warn: #8f5200; --warn-bg: #f8ecd8; --bad: #b3261e; --bad-bg: #f9e6e3;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink);
-    font: 18px/1.45 system-ui, -apple-system, "Noto Sans Devanagari", "Noto Sans Tamil", sans-serif; }
-  button, input { font: inherit; }
-  header { position: sticky; top: 0; z-index: 5; background: var(--teal); color: #fff;
-    padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
-  header h1 { font-size: 23px; margin: 0; font-weight: 650; flex: 1; }
-  header .who { font-size: 14px; opacity: .85; }
+    font: 400 18px/1.45 system-ui, -apple-system, "Noto Sans Devanagari", "Noto Sans Tamil", sans-serif; }
+  button, input, textarea { font: inherit; color: inherit; }
+  svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+    height: 56px; padding: 0 16px; display: flex; align-items: center; gap: 12px; }
+  header h1 { margin: 0; flex: 1; display: flex; align-items: center; gap: 8px; font-size: 23px; font-weight: 600; color: var(--accent-ink); }
+  header h1 .mark { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); position: relative; }
+  header h1 .mark::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 4px; height: 6px; border-radius: 0 0 6px 6px; background: var(--bg); }
+  header .who { font-size: 14px; color: var(--ink-2); }
   .langs { display: flex; gap: 4px; }
-  .langs button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4);
-    border-radius: 8px; padding: 2px 8px; font-size: 14px; }
-  .langs button.on { background: #fff; color: var(--teal); }
-  main { max-width: 640px; margin: 0 auto; padding: 12px 12px 120px; }
-  .banner { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px;
-    margin-bottom: 12px; display: flex; gap: 12px; align-items: center; }
+  .langs button { background: transparent; border: 1px solid var(--line); border-radius: 8px; height: 32px; min-width: 36px; padding: 0 8px; font-size: 14px; color: var(--ink-2); cursor: pointer; transition: background-color .15s var(--ease); }
+  .langs button.on { background: var(--raised); color: var(--ink); font-weight: 500; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px 16px 120px; }
+  .banner { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px;
+    margin-bottom: 16px; display: flex; gap: 12px; align-items: center; color: var(--ink-2); }
   .banner p { margin: 0; flex: 1; font-size: 14px; }
-  .btn { border: 0; border-radius: 12px; padding: 12px 16px; font-weight: 650; cursor: pointer; }
-  .btn.primary { background: var(--teal); color: #fff; }
-  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
-  h2 { font-size: 14px; color: var(--muted); font-weight: 600; margin: 18px 4px 8px; }
-  .tonight { display: flex; align-items: center; gap: 10px; margin: 4px 4px 12px; }
-  .tonight .date { flex: 1; color: var(--muted); font-size: 14px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 14px; margin-bottom: 12px; scroll-margin-top: 70px; }
-  .card.alert-watch { border: 2px solid var(--cold); }
-  .card.alert-urgent { border: 2px solid var(--danger); }
-  .card .top { display: flex; gap: 10px; align-items: baseline; }
-  .card .num { font-weight: 700; color: var(--teal); min-width: 1.5em; }
-  .card .name { font-size: 23px; font-weight: 650; flex: 1; }
-  .card .temp { font-size: 14px; color: var(--muted); white-space: nowrap; }
-  .meta { color: var(--muted); font-size: 14px; margin: 2px 0 8px 1.9em; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px 1.9em; }
-  .chip { font-size: 14px; padding: 2px 9px; border-radius: 999px; background: #eef2f3; color: var(--teal); }
-  .chip.sign { background: var(--danger-bg); color: var(--danger); }
+  .btn { border: 1px solid transparent; border-radius: 10px; min-height: 44px; padding: 0 16px; font-weight: 500; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background-color .15s var(--ease), transform .12s var(--ease); }
+  .btn:active, .tap:active { transform: scale(.98); }
+  .btn:focus-visible, .tap:focus-visible, input:focus-visible, .langs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.ghost { background: var(--card); border-color: var(--line); color: var(--ink); }
+  .btn.ghost:hover { background: var(--raised); }
+  h2 { font-size: 14px; color: var(--ink-2); font-weight: 500; margin: 24px 4px 8px; }
+  /* Tonight: the one number that matters, the coldest night ahead */
+  .tonight { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 4px 16px; padding: 4px 4px 20px; }
+  .tonight .label { font-size: 14px; color: var(--ink-2); grid-column: 1 / -1; }
+  .tonight .fig { font-size: 48px; line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent-ink); }
+  .tonight .fig small { font-size: 23px; font-weight: 400; color: var(--ink-2); margin-left: 4px; }
+  .tonight .where { font-size: 14px; color: var(--ink-2); grid-column: 1 / 2; }
+  .tonight .btn { grid-row: 2 / 4; grid-column: 2; align-self: center; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px;
+    scroll-margin-top: 72px; box-shadow: 0 1px 2px rgba(31,27,22,.04); }
+  .card.alert-watch { border-color: rgba(143,82,0,.35); }
+  .card.alert-urgent { border-color: rgba(179,38,30,.4); }
+  .card .top { display: flex; gap: 8px; align-items: baseline; }
+  .card .num { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 24px; font-size: 14px; }
+  .card .name { font-size: 23px; font-weight: 500; flex: 1; display: flex; align-items: center; gap: 8px; }
+  .temp { font-size: 14px; color: var(--ink-2); white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+  /* signature: a small cold bar, fuller = colder */
+  .coldbar { display: inline-block; width: 32px; height: 4px; border-radius: 2px; background: var(--raised); overflow: hidden; vertical-align: middle; }
+  .coldbar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+  .meta { color: var(--ink-2); font-size: 14px; margin: 4px 0 12px 32px; }
+  .meta .why { color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px 32px; }
+  .chip { font-size: 14px; padding: 2px 8px; border-radius: 6px; background: var(--raised); color: var(--ink-2); }
+  .chip.sign { background: var(--bad-bg); color: var(--bad); }
   .taps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .tap { border: 0; border-radius: 12px; padding: 14px 6px; font-weight: 700; font-size: 14px; min-height: 64px; cursor: pointer; }
-  .tap.warm { background: var(--warm-bg); color: var(--warm); }
-  .tap.cold { background: var(--cold-bg); color: var(--cold); }
-  .tap.very { background: var(--danger); color: #fff; }
-  .tap:active { transform: scale(.98); }
+  .tap { border: 1px solid transparent; border-radius: 12px; padding: 12px 4px; font-weight: 500; font-size: 14px; min-height: 64px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: background-color .15s var(--ease), transform .12s var(--ease); }
+  .tap svg.i { width: 20px; height: 20px; }
+  .tap.warm { background: var(--ok-bg); color: var(--ok); }
+  .tap.cold { background: var(--warn-bg); color: var(--warn); }
+  .tap.very { background: var(--bad); color: #fff; }
+  .taps.after { opacity: .8; }
   .tempRow { display: flex; gap: 8px; margin-top: 8px; }
-  .tempRow input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; }
-  .done { margin-left: 1.9em; font-weight: 600; }
-  .done.WARM, .done.NORMAL { color: var(--warm); }
-  .alertBox { border-radius: 12px; padding: 12px; margin-top: 6px; }
-  .alertBox.watch { background: var(--cold-bg); }
-  .alertBox.urgent { background: var(--danger-bg); }
-  .alertBox h3 { margin: 0 0 6px; font-size: 18px; }
-  .alertBox ul { margin: 6px 0; padding-left: 20px; }
-  .count { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .tempRow input { flex: 1; min-width: 0; height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; background: var(--card); font-variant-numeric: tabular-nums; }
+  .done { margin: 0 0 12px 32px; font-weight: 500; display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+  .done.WARM, .done.NORMAL, .done.num { color: var(--ok); }
+  .alertBox { border-radius: 12px; padding: 12px; margin-top: 4px; }
+  .alertBox.watch { background: var(--warn-bg); }
+  .alertBox.urgent { background: var(--bad-bg); }
+  .alertBox h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .alertBox.watch h3 { color: var(--warn); }
+  .alertBox.urgent h3 { color: var(--bad); }
+  .alertBox ol { margin: 0 0 8px; padding-left: 24px; }
+  .alertBox li { padding: 2px 0; }
+  .alertBox p { margin: 8px 0; display: flex; align-items: center; gap: 8px; }
+  .count { font-variant-numeric: tabular-nums; font-weight: 600; }
   .more { width: 100%; }
   .mic { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom));
-    border: 0; border-radius: 999px; background: var(--teal); color: #fff; padding: 16px 26px; font-size: 18px;
-    font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.18); display: flex; gap: 10px; align-items: center; z-index: 6; white-space: nowrap; }
-  .mic.rec { background: var(--danger); }
-  .mic .dot { width: 12px; height: 12px; border-radius: 50%; background: #fff; }
-  .mic.rec .dot { animation: blink 1s infinite; }
-  @keyframes blink { 50% { opacity: .2; } }
-  .sheet { position: fixed; inset: auto 0 0 0; background: #fff; border-radius: 18px 18px 0 0; z-index: 8;
-    box-shadow: 0 -8px 30px rgba(0,0,0,.18); padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); max-height: 80vh; overflow: auto; }
-  .sheet h3 { margin: 0 0 8px; font-size: 23px; }
-  .sheet .quote { background: #f4f1ea; border-radius: 10px; padding: 10px 12px; font-style: italic; color: var(--muted); }
-  .sheet .result { border: 1px solid var(--danger); padding: 10px 12px; margin: 10px 0; background: var(--danger-bg); border-radius: 12px; }
-  .sheet .result.watch { border-color: var(--cold); background: var(--cold-bg); }
-  .sheet .result.none { border-color: var(--warm); background: var(--warm-bg); }
-  .sheet textarea { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-height: 70px; }
-  .shade { position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 7; }
-  .timeline { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14px; color: var(--muted); }
-  .timeline li { padding: 3px 0 3px 14px; border-left: 2px solid var(--line); margin-left: 4px; }
-  .timeline time { font-variant-numeric: tabular-nums; color: var(--ink); margin-right: 6px; }
-  .row { display: flex; gap: 8px; margin-top: 10px; }
+    border: 0; border-radius: 28px; height: 56px; background: var(--accent); color: #fff; padding: 0 24px; font-size: 18px; font-weight: 500;
+    box-shadow: 0 8px 24px rgba(31,27,22,.16); display: flex; gap: 8px; align-items: center; z-index: 6; white-space: nowrap; cursor: pointer; }
+  .mic.rec { background: var(--bad); }
+  .mic .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; display: none; }
+  .mic.rec .dot { display: block; animation: blink 1s infinite; } /* live: it is recording */
+  @keyframes blink { 50% { opacity: .25; } }
+  .sheet { position: fixed; inset: auto 0 0 0; background: var(--card); border-radius: 20px 20px 0 0; z-index: 8;
+    box-shadow: 0 -8px 24px rgba(31,27,22,.12); padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); max-height: 80vh; overflow: auto;
+    animation: rise .3s var(--ease); }
+  @keyframes rise { from { transform: translateY(12px); opacity: 0; } }
+  .sheet h3 { margin: 0 0 8px; font-size: 23px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+  .sheet .quote { background: var(--raised); border-radius: 10px; padding: 12px; color: var(--ink-2); margin: 4px 0 12px; }
+  .sheet .result { border: 1px solid rgba(179,38,30,.3); padding: 12px; margin: 12px 0; background: var(--bad-bg); border-radius: 12px; }
+  .sheet .result.watch { border-color: rgba(143,82,0,.3); background: var(--warn-bg); }
+  .sheet .result.none { border-color: rgba(47,125,79,.3); background: var(--ok-bg); }
+  .sheet textarea { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-height: 72px; background: var(--card); }
+  .shade { position: fixed; inset: 0; background: rgba(31,27,22,.32); z-index: 7; }
+  .timeline { list-style: none; margin: 12px 0 0; padding: 0; font-size: 14px; color: var(--ink-2); }
+  .timeline li { padding: 4px 0 4px 12px; border-left: 1px solid rgba(31,27,22,.16); margin-left: 4px; }
+  .timeline time { font-variant-numeric: tabular-nums; color: var(--ink); margin-right: 8px; }
+  .row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
   .row .btn { flex: 1; }
-  .btn.going { background: var(--teal); color: #fff; }
-  .btn.resolved { background: var(--warm); color: #fff; }
-  .empty { text-align: center; color: var(--muted); padding: 40px 16px; }
-  .toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff;
-    padding: 10px 16px; border-radius: 10px; z-index: 9; font-size: 14px; max-width: 90vw; }
+  .btn.going { background: var(--accent); color: #fff; }
+  .btn.resolved { background: var(--ok); color: #fff; }
+  .handover { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0; }
+  .handover svg.i { margin-top: 4px; color: var(--muted); }
+  .status { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-weight: 500; }
+  .empty { text-align: center; color: var(--ink-2); padding: 40px 16px; }
+  .toast { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+    padding: 12px 16px; border-radius: 10px; z-index: 9; font-size: 14px; max-width: 90vw; animation: rise .3s var(--ease); }
   .closed { opacity: .75; }
-  .closed .name::after { content: " ✓"; color: var(--warm); }
-  .note { font-size: 14px; color: var(--muted); }
-  .unchecked { margin: 0 0 10px 1.9em; color: var(--cold); font-weight: 650; }
-  .coldmap { padding: 8px 14px; }
-  .crow { display: grid; grid-template-columns: 7em 1fr 3.6em; gap: 4px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .note { font-size: 14px; color: var(--ink-2); }
+  .unchecked { margin: 0 0 12px 32px; color: var(--warn); font-weight: 500; display: flex; gap: 8px; align-items: center; }
+  /* Tonight's cold map, for the nurse */
+  .coldmap { padding: 4px 16px; }
+  .crow { display: grid; grid-template-columns: 7em 1fr 4em; gap: 4px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .crow:last-child { border-bottom: 0; }
-  .crow .cv { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .crow .cbar { height: 10px; border-radius: 5px; background: #eef2f3; overflow: hidden; }
-  .crow .cbar span { display: block; height: 100%; background: #7fa7b5; border-radius: 5px; }
-  .crow.coldest .cbar span { background: var(--teal); }
-  .crow .ct { text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; }
-  .crow .cc { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
+  .crow .cv { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crow .cbar { height: 8px; border-radius: 4px; background: var(--raised); overflow: hidden; }
+  .crow .cbar span { display: block; height: 100%; background: #b9aa96; border-radius: 4px; }
+  .crow.coldest .cbar span { background: var(--accent); }
+  .crow .ct { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+  .crow .cc { grid-column: 1 / -1; font-size: 14px; color: var(--ink-2); display: flex; gap: 8px; align-items: center; }
+  .crow .cc .bad { color: var(--bad); display: inline-flex; gap: 4px; align-items: center; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <header>
-  <h1 id="title">गोद</h1>
+  <h1><span class="mark" aria-hidden="true"></span><span id="title">गोद</span></h1>
   <span class="who" id="who"></span>
   <div class="langs" id="langs"></div>
 </header>
@@ -121,8 +154,8 @@ const W = {
     nurse: 'नर्स', title: 'गोद', noLink: 'अपना निजी लिंक खोलें। यह लिंक आपके सुपरवाइज़र देंगे।',
     pushAsk: 'शाम की सूची और चेतावनी फ़ोन पर पाने के लिए सूचना चालू करें।', pushBtn: 'सूचना चालू करें',
     pushOn: 'सूचना चालू है', pushBlocked: 'सूचना बंद है। ब्राउज़र की सेटिंग में इस साइट के लिए सूचना चालू करें।',
-    tonight: 'कल की सूची', play: '▶ आवाज़ सुनें', noList: 'अभी कोई सूची नहीं। शाम 6 बजे सूची आएगी।',
-    warm: 'गर्म', cold: 'छूने पर ठंडा', very: 'बहुत ठंडा', temp: 'तापमान (जैसे 36.5)', send: 'भेजें',
+    tonight: 'कल की सूची', coldest: 'आज रात सबसे कम', closedIn: m => `${m} मिनट में बंद`, play: 'आवाज़ सुनें', noList: 'अभी कोई सूची नहीं। शाम 6 बजे सूची आएगी।',
+    warm: 'गर्म', cold: 'छूने पर ठंडा', very: 'बहुत ठंडा', temp: 'तापमान, जैसे 36.5', send: 'भेजें',
     days: 'दिन', more: n => `और शिशु (${n})`, mic: 'बोलकर बताएँ', stop: 'रोकें', listening: 'सुन रहे हैं… बोलें, फिर रोकें दबाएँ',
     thinking: 'समझ रहे हैं…', heard: 'आपने कहा', type: 'या यहाँ लिखें', analyze: 'भेजें', close: 'ठीक है',
     whichBaby: 'यह किस शिशु के बारे में है?', nothing: 'कोई ख़तरे का संकेत नहीं मिला। अगर कुछ ग़लत लगे तो बटन दबाएँ।',
@@ -131,21 +164,21 @@ const W = {
     steps: ['माँ की छाती से त्वचा से त्वचा लगाएँ', 'सिर, हाथ, पैर ढकें', 'दूध पिलाते रहें', 'कमरा गर्म रखें, खिड़की बंद'],
     next1: 'नर्स को सूचना', next2: 'स्वास्थ्य केंद्र को सूचना', next3: 'अंतिम चेतावनी', in: 'में',
     going: n => `${n} आ रही हैं`, recheck: 'नया तापमान', board: 'खुली चेतावनियाँ', closedH: 'पिछले 24 घंटे में बंद',
-    noAlerts: 'कोई खुली चेतावनी नहीं ✓', btnGoing: 'मैं जा रही हूँ', btnResolved: 'ठीक हो गया',
+    noAlerts: 'कोई खुली चेतावनी नहीं', btnGoing: 'मैं जा रही हूँ', btnResolved: 'ठीक हो गया',
     confirmResolved: 'क्या आपने शिशु को देख लिया है और वह ठीक है?', asha: 'आशा', level: 'स्तर',
     reasons: { FIRST_WEEK: 'पहला हफ़्ता', NO_VISIT: 'विज़िट तय नहीं', VERY_LBW: 'बहुत कम वज़न', LBW: 'कम वज़न', WAS_COLD: 'पिछली बार ठंडा' },
     signs: { NOT_FEEDING: 'दूध नहीं पी रहा', LETHARGY: 'सुस्त', FAST_BREATHING: 'तेज़ साँस', CHEST_INDRAWING: 'छाती धँस रही', CONVULSIONS: 'झटके', COLD_TO_TOUCH: 'छूने पर ठंडा', HOT_TO_TOUCH: 'बुखार', YELLOW_PALMS_SOLES: 'हथेली-तलवे पीले', UMBILICUS_INFECTED: 'नाल में संक्रमण' },
     ev: { NO_REPORT: 'जाँच नहीं हुई', NUDGED: 'आशा को याद दिलाया', CALLING: 'नर्स फ़ोन कर रही हैं', WATCH: 'हल्का ठंडा दर्ज', URGENT: 'ख़तरा दर्ज', RAISED: 'ख़तरा बढ़ा', READING: 'जाँच', VOICE: 'आवाज़ संदेश', NURSE_ALERTED: 'नर्स को सूचना', PHC_ALERTED: 'स्वास्थ्य केंद्र को सूचना', GOING: 'रास्ते में', RESOLVED: 'ठीक बताया', CLOSED: 'बंद', UNRESOLVED: 'अनसुलझा' },
     obs: { WARM: 'गर्म', COLD_TOUCH: 'छूने पर ठंडा', VERY_COLD: 'बहुत ठंडा' }, minutes: 'मिनट', overdue: 'समय निकल गया',
-    notChecked: '❓ अभी तक जाँच नहीं — एक घंटे में नर्स को सूचना', coldMap: n => `आज रात की ठंड (${n})`, checked: 'जाँचे',
+    notChecked: 'अभी तक जाँच नहीं — एक घंटे में नर्स को सूचना', coldMap: n => `आज रात की ठंड (${n})`, checked: 'जाँचे',
     uncheckedH: 'जाँच नहीं हुई', callHer: 'मैं फ़ोन करूँगी', calling: n => `${n} फ़ोन कर रही हैं`, noReport: 'जाँच नहीं हुई',
   },
   en: {
     nurse: 'The nurse', title: 'Godh', noLink: 'Open your personal link. Your supervisor gives you this link.',
     pushAsk: 'Turn on notifications to get the evening list and alerts on this phone.', pushBtn: 'Turn on',
     pushOn: 'Notifications on', pushBlocked: 'Notifications are blocked. Allow them for this site in browser settings.',
-    tonight: "Tomorrow's list", play: '▶ Play voice note', noList: 'No list yet. It arrives at 6 PM.',
-    warm: 'Warm', cold: 'Cold to touch', very: 'Very cold', temp: 'Temperature (e.g. 36.5)', send: 'Send',
+    tonight: "Tomorrow's list", coldest: 'Coldest tonight', closedIn: m => `Closed in ${m} min`, play: 'Play voice note', noList: 'No list yet. It arrives at 6 PM.',
+    warm: 'Warm', cold: 'Cold to touch', very: 'Very cold', temp: 'Temperature, e.g. 36.5', send: 'Send',
     days: 'days', more: n => `More babies (${n})`, mic: 'Speak', stop: 'Stop', listening: 'Listening… speak, then tap Stop',
     thinking: 'Understanding…', heard: 'You said', type: 'or type here', analyze: 'Send', close: 'OK',
     whichBaby: 'Which baby is this about?', nothing: 'No danger sign heard. If something is wrong, tap a button.',
@@ -154,23 +187,45 @@ const W = {
     steps: ["Skin-to-skin on the mother's chest", 'Cover head, hands and feet', 'Keep breastfeeding', 'Warm the room, close windows'],
     next1: 'Nurse alerted', next2: 'Health centre alerted', next3: 'Final warning', in: 'in',
     going: n => `${n} is on the way`, recheck: 'New temperature', board: 'Open alerts', closedH: 'Closed in the last 24 hours',
-    noAlerts: 'No open alerts ✓', btnGoing: "I'm going", btnResolved: 'Resolved',
+    noAlerts: 'No open alerts', btnGoing: "I'm going", btnResolved: 'Resolved',
     confirmResolved: 'Have you seen the baby and is the baby fine?', asha: 'ASHA', level: 'Level',
     reasons: { FIRST_WEEK: 'first week', NO_VISIT: 'no visit due', VERY_LBW: 'very low weight', LBW: 'low weight', WAS_COLD: 'was cold' },
     signs: { NOT_FEEDING: 'not feeding', LETHARGY: 'lethargic', FAST_BREATHING: 'fast breathing', CHEST_INDRAWING: 'chest indrawing', CONVULSIONS: 'convulsions', COLD_TO_TOUCH: 'cold to touch', HOT_TO_TOUCH: 'fever', YELLOW_PALMS_SOLES: 'yellow palms/soles', UMBILICUS_INFECTED: 'cord infected' },
     ev: { NO_REPORT: 'No check by the deadline', NUDGED: 'ASHA reminded', CALLING: 'Nurse calling', WATCH: 'Cold to touch', URGENT: 'Danger reported', RAISED: 'Raised to urgent', READING: 'Check', VOICE: 'Voice note', NURSE_ALERTED: 'Nurse alerted', PHC_ALERTED: 'Health centre alerted', GOING: 'On the way', RESOLVED: 'Marked resolved', CLOSED: 'Closed', UNRESOLVED: 'Unresolved' },
     obs: { WARM: 'warm', COLD_TOUCH: 'cold to touch', VERY_COLD: 'very cold' }, minutes: 'min', overdue: 'overdue',
-    notChecked: '❓ Not checked yet — the nurse is alerted in one hour', coldMap: n => `Tonight's cold (${n})`, checked: 'checked',
+    notChecked: 'Not checked yet — the nurse is alerted in one hour', coldMap: n => `Tonight's cold (${n})`, checked: 'checked',
     uncheckedH: 'Not checked by the deadline', callHer: "I'll call her", calling: n => `${n} is calling`, noReport: 'Not checked',
   },
   ta: {
     title: 'கோத்', tonight: 'நாளைய பட்டியல்', warm: 'சூடு', cold: 'தொட்டால் குளிர்', very: 'மிகவும் குளிர்',
-    send: 'அனுப்பு', days: 'நாள்', mic: 'பேசுங்கள்', stop: 'நிறுத்து', play: '▶ குரல் செய்தி',
+    send: 'அனுப்பு', days: 'நாள்', mic: 'பேசுங்கள்', stop: 'நிறுத்து', play: 'குரல் செய்தி',
     btnGoing: 'நான் போகிறேன்', btnResolved: 'சரியாகிவிட்டது', board: 'திறந்த எச்சரிக்கைகள்',
   },
 };
 const say = (k) => (W[lang] && W[lang][k] !== undefined ? W[lang][k] : W.en[k]);
 const sub = (group, k) => ((W[lang] && W[lang][group] && W[lang][group][k]) || W.en[group][k] || k);
+
+
+// ---------- Icons (lucide, 1.5 stroke) ----------
+const I = {
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  warm: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  cold: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  danger: '<path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/>',
+  unknown: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  play: '<path d="M6 3l14 9-14 9z"/>',
+  bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+  phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  note: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  way: '<polygon points="3 11 22 2 13 21 11 13 3 11"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+};
+const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const coldBar = (c) => (c === null || c === undefined) ? '' : `<span class="coldbar" aria-hidden="true"><i style="width:${Math.max(10, Math.min(100, Math.round((15 - c) / 15 * 100)))}%"></i></span>`;
+const plainMsg = (m) => String(m || '').replace(/<[^>]+>/g, '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').split('\n')[0].trim();
 
 // ---------- State ----------
 const qs = new URLSearchParams(location.search);
@@ -214,7 +269,7 @@ function pushBanner() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !me.vapidPublicKey) return '';
   if (Notification.permission === 'granted' && me.pushOn) return '';
   if (Notification.permission === 'denied') return `<div class="banner"><p>${esc(say('pushBlocked'))}</p></div>`;
-  return `<div class="banner"><p>🔔 ${esc(say('pushAsk'))}</p><button class="btn primary" data-act="push">${esc(say('pushBtn'))}</button></div>`;
+  return `<div class="banner">${ic('bell')}<p>${esc(say('pushAsk'))}</p><button class="btn primary" data-act="push">${esc(say('pushBtn'))}</button></div>`;
 }
 
 // ---------- Time ----------
@@ -230,39 +285,40 @@ const nextStep = (level) => say(level <= 1 ? 'next1' : level === 2 ? 'next2' : '
 // ---------- ASHA view ----------
 function babyCard(b) {
   const a = b.alert;
-  const cls = a ? (a.level >= 2 || a.startedAs === 'URGENT' ? 'alert-urgent' : 'alert-watch') : '';
-  const reasons = (b.reasons || []).map((r) => `<span class="chip">${esc(sub('reasons', r))}</span>`).join('');
+  const urgent = a && (a.level >= 2 || a.startedAs === 'URGENT');
+  const cls = a ? (urgent ? 'alert-urgent' : 'alert-watch') : b.unchecked ? 'alert-watch' : '';
+  const why = (b.reasons || []).map((r) => sub('reasons', r)).join(' · ');
   const signs = a ? (a.signs || []).map((s) => `<span class="chip sign">${esc(sub('signs', s))}</span>`).join('') : '';
-  const temp = b.minC !== null ? `❄️ ${b.minC}°C` : '';
+  const temp = b.minC !== null ? `${coldBar(b.minC)}${esc(b.minC)}°C` : '';
   let body;
   if (a) {
-    const urgent = a.level >= 2 || a.startedAs === 'URGENT';
     body = `<div class="alertBox ${urgent ? 'urgent' : 'watch'}">
-      <h3>${urgent ? '🚨 ' + esc(say('urgentTitle')) : '⚠️ ' + esc(say('watchTitle'))}</h3>
-      <ul>${say('steps').map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
-      ${a.goingBy ? `<p><b>🏃‍♀️ ${esc(say('going')(say('nurse')))}</b></p>` : ''}
-      ${a.deadline ? `<p>${esc(nextStep(a.level))} ${esc(say('in'))} <span class="count" data-deadline="${esc(a.deadline)}">${countdown(a.deadline)}</span></p>` : ''}
-      <div class="tempRow"><input inputmode="decimal" placeholder="${esc(say('recheck'))} (36.5)" data-temp="${esc(b.id)}">
+      <h3>${ic(urgent ? 'danger' : 'cold')}${esc(say(urgent ? 'urgentTitle' : 'watchTitle'))}</h3>
+      <ol>${say('steps').map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+      ${a.goingBy ? `<p class="status">${ic('way')}${esc(say('going')(say('nurse')))}</p>` : ''}
+      ${a.deadline ? `<p>${ic('clock')}<span>${esc(nextStep(a.level))} ${esc(say('in'))} <span class="count" data-deadline="${esc(a.deadline)}">${countdown(a.deadline)}</span></span></p>` : ''}
+      <div class="tempRow"><input inputmode="decimal" placeholder="${esc(say('recheck'))}, 36.5" data-temp="${esc(b.id)}" aria-label="${esc(say('recheck'))}">
         <button class="btn primary" data-act="temp" data-id="${esc(b.id)}">${esc(say('send'))}</button></div>
     </div>`;
   } else if (b.last !== null && b.last !== undefined && b.last !== 'NORMAL') {
-    const shown = typeof b.last === 'number' ? `${b.last}°C` : sub('obs', b.last);
-    body = `<p class="done ${esc(b.last)}">✓ ${esc(shown)}</p>${taps(b, true)}`;
+    const isNum = typeof b.last === 'number';
+    const shown = isNum ? `${b.last}°C` : sub('obs', b.last);
+    body = `<p class="done ${isNum ? 'num' : esc(b.last)}">${ic('check')}${esc(shown)}</p>${taps(b, true)}`;
   } else {
-    body = (b.unchecked ? `<p class="unchecked">${esc(say('notChecked'))}</p>` : '') + taps(b, false);
+    body = (b.unchecked ? `<p class="unchecked">${ic('unknown')}${esc(say('notChecked'))}</p>` : '') + taps(b, false);
   }
-  return `<section class="card ${cls}${b.unchecked ? ' alert-watch' : ''}" id="baby-${esc(b.id)}">
-    <div class="top"><span class="num">${b.n}.</span><span class="name">${esc(b.label)}</span><span class="temp">${esc(temp)}</span></div>
-    <div class="meta">${esc(b.village)} · ${b.ageDays} ${esc(say('days'))} · ${b.weightKg} kg</div>
-    <div class="chips">${reasons}${signs}</div>${body}</section>`;
+  return `<section class="card ${cls}" id="baby-${esc(b.id)}">
+    <div class="top"><span class="num">${b.n}</span><span class="name">${esc(b.label)}</span><span class="temp">${temp}</span></div>
+    <div class="meta">${esc(b.village)} · ${b.ageDays} ${esc(say('days'))} · ${b.weightKg} kg${why ? `<br><span class="why">${esc(why)}</span>` : ''}</div>
+    ${signs ? `<div class="chips">${signs}</div>` : ''}${body}</section>`;
 }
-function taps(b, small) {
-  return `<div class="taps" ${small ? 'style="opacity:.8"' : ''}>
-      <button class="tap warm" data-act="obs" data-obs="WARM" data-id="${esc(b.id)}">✅ ${esc(say('warm'))}</button>
-      <button class="tap cold" data-act="obs" data-obs="COLD_TOUCH" data-id="${esc(b.id)}">⚠️ ${esc(say('cold'))}</button>
-      <button class="tap very" data-act="obs" data-obs="VERY_COLD" data-id="${esc(b.id)}">🚨 ${esc(say('very'))}</button>
+function taps(b, after) {
+  return `<div class="taps${after ? ' after' : ''}">
+      <button class="tap warm" data-act="obs" data-obs="WARM" data-id="${esc(b.id)}">${ic('warm')}${esc(say('warm'))}</button>
+      <button class="tap cold" data-act="obs" data-obs="COLD_TOUCH" data-id="${esc(b.id)}">${ic('cold')}${esc(say('cold'))}</button>
+      <button class="tap very" data-act="obs" data-obs="VERY_COLD" data-id="${esc(b.id)}">${ic('danger')}${esc(say('very'))}</button>
     </div>
-    <div class="tempRow"><input inputmode="decimal" placeholder="${esc(say('temp'))}" data-temp="${esc(b.id)}">
+    <div class="tempRow"><input inputmode="decimal" placeholder="${esc(say('temp'))}" data-temp="${esc(b.id)}" aria-label="${esc(say('temp'))}">
       <button class="btn ghost" data-act="temp" data-id="${esc(b.id)}">${esc(say('send'))}</button></div>`;
 }
 function ashaView() {
@@ -272,12 +328,17 @@ function ashaView() {
   // Babies with an open alert always stay visible.
   const extra = showAll ? [] : list.slice(3).filter((b) => b.alert || b.unchecked);
   const hidden = list.length - shown.length - extra.length;
+  const temps = list.filter((b) => b.minC !== null);
+  const coldest = temps.length ? temps.reduce((x, y) => (y.minC < x.minC ? y : x)) : null;
   return pushBanner() + `
-    <div class="tonight"><span class="date">${esc(say('tonight'))} · ${esc(data.date)}</span>
-      ${data.hasVoice ? `<button class="btn ghost" data-act="play">${esc(say('play'))}</button>` : ''}</div>
+    <div class="tonight">
+      <span class="label">${esc(say('tonight'))} · ${esc(data.date)}</span>
+      ${coldest ? `<span class="fig">${esc(coldest.minC)}<small>°C</small></span>
+      <span class="where">${esc(say('coldest'))} · ${esc(coldest.village)}</span>` : '<span></span>'}
+      ${data.hasVoice ? `<button class="btn ghost" data-act="play">${ic('play')}${esc(say('play'))}</button>` : ''}</div>
     ${[...shown, ...extra].map(babyCard).join('')}
     ${hidden > 0 ? `<button class="btn ghost more" data-act="more">${esc(say('more')(hidden))}</button>` : ''}
-    <button class="mic" id="mic" data-act="mic"><span class="dot"></span><span>🎙 ${esc(say('mic'))}</span></button>`;
+    <button class="mic" id="mic" data-act="mic"><span class="dot"></span>${ic('mic')}<span>${esc(say('mic'))}</span></button>`;
 }
 
 // ---------- Nurse / health centre board ----------
@@ -292,14 +353,14 @@ function alertCard(a) {
   }).join('');
   const total = a.closedAt ? Math.max(1, Math.round((Date.parse(a.closedAt) - Date.parse(a.createdAt)) / 60000)) : null;
   return `<section class="card ${open ? (urgent ? 'alert-urgent' : 'alert-watch') : 'closed'}" id="alert-${esc(a.id)}">
-    <div class="top"><span class="name">${open ? (a.startedAs === 'NO_REPORT' ? '❓' : urgent ? '🚨' : '⚠️') : ''} ${esc(a.baby)}</span>
+    <div class="top"><span class="name">${open ? ic(a.startedAs === 'NO_REPORT' ? 'unknown' : urgent ? 'danger' : 'cold') : ic('check')}${esc(a.baby)}</span>
       <span class="temp">${a.lastTempC !== null ? esc(a.lastTempC + '°C') : ''}</span></div>
     <div class="meta" style="margin-left:0">${esc(a.village || '')} · ${a.ageDays ?? '?'} ${esc(say('days'))} · ${a.weightKg ?? '?'} kg · ${esc(say('asha'))}: ${esc(a.asha || '')}</div>
     <div class="chips" style="margin-left:0">${a.startedAs === 'NO_REPORT' ? `<span class="chip sign">${esc(say('noReport'))}</span>` : ''}${signs}<span class="chip">${esc(say('level'))} ${a.level}</span></div>
-    ${a.handover ? `<p>📝 ${esc(a.handover)}</p>` : ''}
-    ${open && a.going ? `<p><b>🏃‍♀️ ${esc(say('going')(a.going))}</b></p>` : ''}
-    ${open && a.deadline ? `<p>${esc(nextStep(a.level))} ${esc(say('in'))} <span class="count" data-deadline="${esc(a.deadline)}">${countdown(a.deadline)}</span></p>` : ''}
-    ${total ? `<p class="note">✓ ${total} ${esc(say('minutes'))}</p>` : ''}
+    ${a.handover ? `<p class="handover">${ic('note')}<span>${esc(a.handover)}</span></p>` : ''}
+    ${open && a.going ? `<p class="status">${ic('way')}${esc(say('going')(a.going))}</p>` : ''}
+    ${open && a.deadline ? `<p class="status">${ic('clock')}<span>${esc(nextStep(a.level))} ${esc(say('in'))} <span class="count" data-deadline="${esc(a.deadline)}">${countdown(a.deadline)}</span></span></p>` : ''}
+    ${total ? `<p class="note">${esc(say('closedIn')(total))}</p>` : ''}
     <ul class="timeline">${events}</ul>
     ${open && me.role !== 'ASHA' ? `<div class="row">
       ${a.going ? '' : `<button class="btn going" data-act="going" data-id="${esc(a.id)}">${esc(say('btnGoing'))}</button>`}
@@ -316,16 +377,16 @@ function coldMapView() {
       <span class="cv">${esc(r.village)}</span>
       <span class="cbar"><span style="width:${pct}%"></span></span>
       <span class="ct">${r.minC === null ? '?' : esc(r.minC + '°C')}</span>
-      <span class="cc">${r.checked}/${r.babies} ${esc(say('checked'))}${r.alerts ? ` · 🚨${r.alerts}` : ''}</span></div>`;
+      <span class="cc">${r.checked}/${r.babies} ${esc(say('checked'))}${r.alerts ? `<span class="bad">${ic('danger')}${r.alerts}</span>` : ''}</span></div>`;
   }).join('')}</section>`;
 }
 function uncheckedView() {
   const list = data.unchecked || [];
   if (!list.length) return '';
-  return `<h2>❓ ${esc(say('uncheckedH'))}</h2>${list.map((u) => `<section class="card alert-watch">
-    <div class="top"><span class="name">❓ ${esc(u.baby)}</span><span class="temp">${u.minC !== null ? esc('❄️ ' + u.minC + '°C') : ''}</span></div>
+  return `<h2>${esc(say('uncheckedH'))}</h2>${list.map((u) => `<section class="card alert-watch">
+    <div class="top"><span class="name">${ic('unknown')}${esc(u.baby)}</span><span class="temp">${u.minC !== null ? coldBar(u.minC) + esc(u.minC + '°C') : ''}</span></div>
     <div class="meta" style="margin-left:0">${esc(u.village)} · ${u.ageDays} ${esc(say('days'))} · ${u.weightKg} kg · ${esc(say('asha'))}: ${esc(u.asha)}</div>
-    ${u.calling ? `<p><b>📞 ${esc(say('calling')(u.calling))}</b></p>` : `<div class="row"><button class="btn going" data-act="callher" data-asha="${esc(u.ashaId)}" data-baby="${esc(u.babyId)}">📞 ${esc(say('callHer'))}</button></div>`}
+    ${u.calling ? `<p class="status">${ic('phone')}${esc(say('calling')(u.calling))}</p>` : `<div class="row"><button class="btn going" data-act="callher" data-asha="${esc(u.ashaId)}" data-baby="${esc(u.babyId)}">${ic('phone')}${esc(say('callHer'))}</button></div>`}
   </section>`).join('')}`;
 }
 function boardView() {
@@ -410,7 +471,7 @@ async function playWithToken() {
   new Audio(URL.createObjectURL(await res.blob())).play();
 }
 function afterCheck(r) {
-  if (r && r.message) toast(r.message.replace(/<[^>]+>/g, '').split('\n')[0]);
+  if (r && r.message) toast(plainMsg(r.message));
   document.activeElement && document.activeElement.blur();
   refresh();
 }
@@ -419,9 +480,9 @@ function afterCheck(r) {
 let rec = null, chunks = [], stopTimer = null;
 async function toggleMic() {
   if (rec && rec.state === 'recording') { rec.stop(); return; }
-  openSheet(`<h3>🎙 ${esc(say('listening'))}</h3>
+  openSheet(`<h3>${ic('mic')}${esc(say('listening'))}</h3>
     <p class="note">${esc(say('type'))}</p><textarea id="noteText"></textarea>
-    <div class="row"><button class="btn ghost" data-act="sheet-close">✕</button>
+    <div class="row"><button class="btn ghost" data-act="sheet-close" aria-label="Close">${ic('x')}</button>
     <button class="btn primary" data-act="sheet-text">${esc(say('analyze'))}</button></div>`);
   if (!navigator.mediaDevices || !window.MediaRecorder) return; // typing still works
   try {
@@ -433,19 +494,19 @@ async function toggleMic() {
     rec.onstop = async () => {
       clearTimeout(stopTimer);
       stream.getTracks().forEach((t) => t.stop());
-      $('#mic') && ($('#mic').classList.remove('rec'), $('#mic').lastElementChild.textContent = '🎙 ' + say('mic'));
+      $('#mic') && ($('#mic').classList.remove('rec'), $('#mic').lastElementChild.textContent = say('mic'), $('#mic svg').outerHTML = ic('mic'));
       const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
       if (blob.size < 1500) return;
       const b64 = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
       sendVoice({ audio: b64, mime: blob.type });
     };
     rec.start();
-    $('#mic').classList.add('rec'); $('#mic').lastElementChild.textContent = '■ ' + say('stop');
+    $('#mic').classList.add('rec'); $('#mic').lastElementChild.textContent = say('stop'); $('#mic svg').outerHTML = ic('stop');
     stopTimer = setTimeout(() => rec.state === 'recording' && rec.stop(), 30000);
   } catch (e) { toast(String(e.message || e)); }
 }
 async function sendVoice(payload) {
-  openSheet(`<h3>⏳ ${esc(say('thinking'))}</h3>`);
+  openSheet(`<h3>${esc(say('thinking'))}</h3>`);
   let r;
   try { r = await api('/api/voice', { body: payload }); } catch (e) { r = { error: String(e.message || e) }; }
   const parts = [];
@@ -453,8 +514,8 @@ async function sendVoice(payload) {
   for (const x of r.results || []) {
     const cls = x.severity === 'URGENT' ? '' : x.severity === 'WATCH' ? 'watch' : 'none';
     const signs = (x.signs || []).map((s) => sub('signs', s)).join(', ');
-    parts.push(`<div class="result ${cls}">${esc((x.message || '').replace(/<[^>]+>/g, '').split('\n')[0])}
-      ${signs ? `<br><b>${esc(signs)}</b>` : ''}${x.handover ? `<br><span class="note">📝 ${esc(x.handover)}</span>` : ''}</div>`);
+    parts.push(`<div class="result ${cls}">${esc(plainMsg(x.message))}
+      ${signs ? `<br><b>${esc(signs)}</b>` : ''}${x.handover ? `<br><span class="note">${esc(x.handover)}</span>` : ''}</div>`);
   }
   for (const u of r.unmatched || []) {
     const signs = (u.signs || []).map((s) => sub('signs', s)).join(', ');
@@ -462,7 +523,7 @@ async function sendVoice(payload) {
       <div class="row" style="flex-wrap:wrap">${(data.babies || []).map((b) =>
         `<button class="btn ghost" data-act="pick" data-id="${esc(b.id)}" data-signs='${esc(JSON.stringify(u.signs || []))}' data-temp="${esc(u.tempC ?? '')}">${b.n}. ${esc(b.label)}</button>`).join('')}</div></div>`);
   }
-  if (r.question) parts.push(`<p><b>❓ ${esc(r.question)}</b></p>`);
+  if (r.question) parts.push(`<p class="status">${ic('unknown')}${esc(r.question)}</p>`);
   if (r.error && !(r.results || []).length) parts.push(`<p><b>${esc(say('agentErr'))}</b></p>`);
   else if (!(r.results || []).length && !(r.unmatched || []).length) parts.push(`<p>${esc(say('nothing'))}</p>`);
   parts.push(`<div class="row"><button class="btn primary" data-act="sheet-close">${esc(say('close'))}</button></div>`);

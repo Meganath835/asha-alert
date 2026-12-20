@@ -92,7 +92,7 @@ export async function runCheckin(phase: 'NUDGE' | 'ESCALATE', anyDate = false) {
       for (const id of missing) unchecked[id] ??= { nudgedAt: now };
       await savePlanUnchecked(plan, unchecked);
       const names = (await Promise.all(missing.map(getBaby))).filter(Boolean).map((b) => babyLabel(b!, lang)).join(', ');
-      await sendToPeople([asha], (l) => W[l].nudge(names), { title: '❓ Babies not checked yet', url: '/', tag: `checkin-${plan.date}`, urgent: true });
+      await sendToPeople([asha], (l) => W[l].nudge(names), { title: 'Babies not checked yet', url: '/', tag: `checkin-${plan.date}`, urgent: true });
       summary[asha.id] = missing;
       continue;
     }

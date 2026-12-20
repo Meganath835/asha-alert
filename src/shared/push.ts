@@ -34,7 +34,10 @@ export interface PushMessage {
 /** Telegram text is HTML; notifications are plain text. */
 export const plain = (html: string) =>
   html.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim();
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    // Phone notifications carry plain words; the emoji stay in Telegram only.
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '')
+    .replace(/[ \t]+/g, ' ').replace(/^ /gm, '').trim();
 
 /** Sends to every browser the person has subscribed. Expired ones are removed. */
 export async function pushTo(person: Person | undefined, msg: PushMessage): Promise<number> {

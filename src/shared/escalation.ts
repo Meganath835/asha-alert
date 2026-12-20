@@ -235,8 +235,8 @@ export async function notifyLevel(alertId: string, level: 2 | 3): Promise<boolea
     (level === 2 ? A[lang].alertNurse(alertInfo(c, lang)) : A[lang].alertPhc(alertInfo(c, lang))) + extra(lang),
   {
     title: c.alert.startedAs === 'NO_REPORT'
-      ? (level === 2 ? '❓ Baby not checked — nurse needed' : '❓❓ Baby still not checked — health centre')
-      : (level === 2 ? '🚨 Cold baby — nurse needed' : '🚨🚨 Health centre needed'),
+      ? (level === 2 ? 'Baby not checked — nurse needed' : 'Baby still not checked — health centre needed')
+      : (level === 2 ? 'Cold baby — nurse needed' : 'Cold baby — health centre needed'),
     url: `/#alert-${alertId}`, tag: `alert-${alertId}`, urgent: true });
 
   const aLang = langOf(c.asha);
