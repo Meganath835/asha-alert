@@ -6,7 +6,7 @@ self.addEventListener('push', (event) => {
   let msg = {};
   try { msg = event.data ? event.data.json() : {}; } catch { msg = { body: event.data && event.data.text() }; }
   event.waitUntil((async () => {
-    await self.registration.showNotification(msg.title || 'Shishu Suraksha', {
+    await self.registration.showNotification(msg.title || 'Godh', {
       body: msg.body || '',
       tag: msg.tag,
       renotify: Boolean(msg.tag),

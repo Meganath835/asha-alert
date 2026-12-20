@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1f4e5f">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg">
-<title>Shishu Suraksha</title>
+<title>Godh</title>
 <style>
   :root {
     --bg: #fbf7f0; --ink: #1d2327; --muted: #5d6870; --line: #e4ddd1; --card: #ffffff;
@@ -93,11 +93,21 @@
   .closed { opacity: .75; }
   .closed .name::after { content: " ✓"; color: var(--warm); }
   .note { font-size: 14px; color: var(--muted); }
+  .unchecked { margin: 0 0 10px 1.9em; color: var(--cold); font-weight: 650; }
+  .coldmap { padding: 8px 14px; }
+  .crow { display: grid; grid-template-columns: 7em 1fr 3.6em; gap: 4px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .crow:last-child { border-bottom: 0; }
+  .crow .cv { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crow .cbar { height: 10px; border-radius: 5px; background: #eef2f3; overflow: hidden; }
+  .crow .cbar span { display: block; height: 100%; background: #7fa7b5; border-radius: 5px; }
+  .crow.coldest .cbar span { background: var(--teal); }
+  .crow .ct { text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; }
+  .crow .cc { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
 </style>
 </head>
 <body>
 <header>
-  <h1 id="title">शिशु सुरक्षा</h1>
+  <h1 id="title">गोद</h1>
   <span class="who" id="who"></span>
   <div class="langs" id="langs"></div>
 </header>
@@ -108,7 +118,7 @@
 // ---------- Words (Hindi, English, Tamil) ----------
 const W = {
   hi: {
-    nurse: 'नर्स', title: 'शिशु सुरक्षा', noLink: 'अपना निजी लिंक खोलें। यह लिंक आपके सुपरवाइज़र देंगे।',
+    nurse: 'नर्स', title: 'गोद', noLink: 'अपना निजी लिंक खोलें। यह लिंक आपके सुपरवाइज़र देंगे।',
     pushAsk: 'शाम की सूची और चेतावनी फ़ोन पर पाने के लिए सूचना चालू करें।', pushBtn: 'सूचना चालू करें',
     pushOn: 'सूचना चालू है', pushBlocked: 'सूचना बंद है। ब्राउज़र की सेटिंग में इस साइट के लिए सूचना चालू करें।',
     tonight: 'कल की सूची', play: '▶ आवाज़ सुनें', noList: 'अभी कोई सूची नहीं। शाम 6 बजे सूची आएगी।',
@@ -125,11 +135,13 @@ const W = {
     confirmResolved: 'क्या आपने शिशु को देख लिया है और वह ठीक है?', asha: 'आशा', level: 'स्तर',
     reasons: { FIRST_WEEK: 'पहला हफ़्ता', NO_VISIT: 'विज़िट तय नहीं', VERY_LBW: 'बहुत कम वज़न', LBW: 'कम वज़न', WAS_COLD: 'पिछली बार ठंडा' },
     signs: { NOT_FEEDING: 'दूध नहीं पी रहा', LETHARGY: 'सुस्त', FAST_BREATHING: 'तेज़ साँस', CHEST_INDRAWING: 'छाती धँस रही', CONVULSIONS: 'झटके', COLD_TO_TOUCH: 'छूने पर ठंडा', HOT_TO_TOUCH: 'बुखार', YELLOW_PALMS_SOLES: 'हथेली-तलवे पीले', UMBILICUS_INFECTED: 'नाल में संक्रमण' },
-    ev: { WATCH: 'हल्का ठंडा दर्ज', URGENT: 'ख़तरा दर्ज', RAISED: 'ख़तरा बढ़ा', READING: 'जाँच', VOICE: 'आवाज़ संदेश', NURSE_ALERTED: 'नर्स को सूचना', PHC_ALERTED: 'स्वास्थ्य केंद्र को सूचना', GOING: 'रास्ते में', RESOLVED: 'ठीक बताया', CLOSED: 'बंद', UNRESOLVED: 'अनसुलझा' },
+    ev: { NO_REPORT: 'जाँच नहीं हुई', NUDGED: 'आशा को याद दिलाया', CALLING: 'नर्स फ़ोन कर रही हैं', WATCH: 'हल्का ठंडा दर्ज', URGENT: 'ख़तरा दर्ज', RAISED: 'ख़तरा बढ़ा', READING: 'जाँच', VOICE: 'आवाज़ संदेश', NURSE_ALERTED: 'नर्स को सूचना', PHC_ALERTED: 'स्वास्थ्य केंद्र को सूचना', GOING: 'रास्ते में', RESOLVED: 'ठीक बताया', CLOSED: 'बंद', UNRESOLVED: 'अनसुलझा' },
     obs: { WARM: 'गर्म', COLD_TOUCH: 'छूने पर ठंडा', VERY_COLD: 'बहुत ठंडा' }, minutes: 'मिनट', overdue: 'समय निकल गया',
+    notChecked: '❓ अभी तक जाँच नहीं — एक घंटे में नर्स को सूचना', coldMap: n => `आज रात की ठंड (${n})`, checked: 'जाँचे',
+    uncheckedH: 'जाँच नहीं हुई', callHer: 'मैं फ़ोन करूँगी', calling: n => `${n} फ़ोन कर रही हैं`, noReport: 'जाँच नहीं हुई',
   },
   en: {
-    nurse: 'The nurse', title: 'Shishu Suraksha', noLink: 'Open your personal link. Your supervisor gives you this link.',
+    nurse: 'The nurse', title: 'Godh', noLink: 'Open your personal link. Your supervisor gives you this link.',
     pushAsk: 'Turn on notifications to get the evening list and alerts on this phone.', pushBtn: 'Turn on',
     pushOn: 'Notifications on', pushBlocked: 'Notifications are blocked. Allow them for this site in browser settings.',
     tonight: "Tomorrow's list", play: '▶ Play voice note', noList: 'No list yet. It arrives at 6 PM.',
@@ -146,11 +158,13 @@ const W = {
     confirmResolved: 'Have you seen the baby and is the baby fine?', asha: 'ASHA', level: 'Level',
     reasons: { FIRST_WEEK: 'first week', NO_VISIT: 'no visit due', VERY_LBW: 'very low weight', LBW: 'low weight', WAS_COLD: 'was cold' },
     signs: { NOT_FEEDING: 'not feeding', LETHARGY: 'lethargic', FAST_BREATHING: 'fast breathing', CHEST_INDRAWING: 'chest indrawing', CONVULSIONS: 'convulsions', COLD_TO_TOUCH: 'cold to touch', HOT_TO_TOUCH: 'fever', YELLOW_PALMS_SOLES: 'yellow palms/soles', UMBILICUS_INFECTED: 'cord infected' },
-    ev: { WATCH: 'Cold to touch', URGENT: 'Danger reported', RAISED: 'Raised to urgent', READING: 'Check', VOICE: 'Voice note', NURSE_ALERTED: 'Nurse alerted', PHC_ALERTED: 'Health centre alerted', GOING: 'On the way', RESOLVED: 'Marked resolved', CLOSED: 'Closed', UNRESOLVED: 'Unresolved' },
+    ev: { NO_REPORT: 'No check by the deadline', NUDGED: 'ASHA reminded', CALLING: 'Nurse calling', WATCH: 'Cold to touch', URGENT: 'Danger reported', RAISED: 'Raised to urgent', READING: 'Check', VOICE: 'Voice note', NURSE_ALERTED: 'Nurse alerted', PHC_ALERTED: 'Health centre alerted', GOING: 'On the way', RESOLVED: 'Marked resolved', CLOSED: 'Closed', UNRESOLVED: 'Unresolved' },
     obs: { WARM: 'warm', COLD_TOUCH: 'cold to touch', VERY_COLD: 'very cold' }, minutes: 'min', overdue: 'overdue',
+    notChecked: '❓ Not checked yet — the nurse is alerted in one hour', coldMap: n => `Tonight's cold (${n})`, checked: 'checked',
+    uncheckedH: 'Not checked by the deadline', callHer: "I'll call her", calling: n => `${n} is calling`, noReport: 'Not checked',
   },
   ta: {
-    title: 'சிசு சுரக்‌ஷா', tonight: 'நாளைய பட்டியல்', warm: 'சூடு', cold: 'தொட்டால் குளிர்', very: 'மிகவும் குளிர்',
+    title: 'கோத்', tonight: 'நாளைய பட்டியல்', warm: 'சூடு', cold: 'தொட்டால் குளிர்', very: 'மிகவும் குளிர்',
     send: 'அனுப்பு', days: 'நாள்', mic: 'பேசுங்கள்', stop: 'நிறுத்து', play: '▶ குரல் செய்தி',
     btnGoing: 'நான் போகிறேன்', btnResolved: 'சரியாகிவிட்டது', board: 'திறந்த எச்சரிக்கைகள்',
   },
@@ -235,9 +249,9 @@ function babyCard(b) {
     const shown = typeof b.last === 'number' ? `${b.last}°C` : sub('obs', b.last);
     body = `<p class="done ${esc(b.last)}">✓ ${esc(shown)}</p>${taps(b, true)}`;
   } else {
-    body = taps(b, false);
+    body = (b.unchecked ? `<p class="unchecked">${esc(say('notChecked'))}</p>` : '') + taps(b, false);
   }
-  return `<section class="card ${cls}" id="baby-${esc(b.id)}">
+  return `<section class="card ${cls}${b.unchecked ? ' alert-watch' : ''}" id="baby-${esc(b.id)}">
     <div class="top"><span class="num">${b.n}.</span><span class="name">${esc(b.label)}</span><span class="temp">${esc(temp)}</span></div>
     <div class="meta">${esc(b.village)} · ${b.ageDays} ${esc(say('days'))} · ${b.weightKg} kg</div>
     <div class="chips">${reasons}${signs}</div>${body}</section>`;
@@ -256,7 +270,7 @@ function ashaView() {
   const list = data.babies;
   const shown = showAll ? list : list.slice(0, 3);
   // Babies with an open alert always stay visible.
-  const extra = showAll ? [] : list.slice(3).filter((b) => b.alert);
+  const extra = showAll ? [] : list.slice(3).filter((b) => b.alert || b.unchecked);
   const hidden = list.length - shown.length - extra.length;
   return pushBanner() + `
     <div class="tonight"><span class="date">${esc(say('tonight'))} · ${esc(data.date)}</span>
@@ -278,10 +292,10 @@ function alertCard(a) {
   }).join('');
   const total = a.closedAt ? Math.max(1, Math.round((Date.parse(a.closedAt) - Date.parse(a.createdAt)) / 60000)) : null;
   return `<section class="card ${open ? (urgent ? 'alert-urgent' : 'alert-watch') : 'closed'}" id="alert-${esc(a.id)}">
-    <div class="top"><span class="name">${urgent && open ? '🚨' : open ? '⚠️' : ''} ${esc(a.baby)}</span>
+    <div class="top"><span class="name">${open ? (a.startedAs === 'NO_REPORT' ? '❓' : urgent ? '🚨' : '⚠️') : ''} ${esc(a.baby)}</span>
       <span class="temp">${a.lastTempC !== null ? esc(a.lastTempC + '°C') : ''}</span></div>
     <div class="meta" style="margin-left:0">${esc(a.village || '')} · ${a.ageDays ?? '?'} ${esc(say('days'))} · ${a.weightKg ?? '?'} kg · ${esc(say('asha'))}: ${esc(a.asha || '')}</div>
-    <div class="chips" style="margin-left:0">${signs}<span class="chip">${esc(say('level'))} ${a.level}</span></div>
+    <div class="chips" style="margin-left:0">${a.startedAs === 'NO_REPORT' ? `<span class="chip sign">${esc(say('noReport'))}</span>` : ''}${signs}<span class="chip">${esc(say('level'))} ${a.level}</span></div>
     ${a.handover ? `<p>📝 ${esc(a.handover)}</p>` : ''}
     ${open && a.going ? `<p><b>🏃‍♀️ ${esc(say('going')(a.going))}</b></p>` : ''}
     ${open && a.deadline ? `<p>${esc(nextStep(a.level))} ${esc(say('in'))} <span class="count" data-deadline="${esc(a.deadline)}">${countdown(a.deadline)}</span></p>` : ''}
@@ -292,10 +306,32 @@ function alertCard(a) {
       <button class="btn resolved" data-act="resolved" data-id="${esc(a.id)}">${esc(say('btnResolved'))}</button></div>` : ''}
   </section>`;
 }
+function coldMapView() {
+  const rows = data.coldMap || [];
+  if (!rows.length) return '';
+  const coldest = Math.min(...rows.map((r) => r.minC ?? 99));
+  return `<h2>${esc(say('coldMap')(data.coldDate || ''))}</h2><section class="card coldmap">${rows.map((r) => {
+    const pct = r.minC === null ? 0 : Math.max(8, Math.min(100, Math.round((15 - r.minC) / 15 * 100)));
+    return `<div class="crow${r.minC === coldest ? ' coldest' : ''}">
+      <span class="cv">${esc(r.village)}</span>
+      <span class="cbar"><span style="width:${pct}%"></span></span>
+      <span class="ct">${r.minC === null ? '?' : esc(r.minC + '°C')}</span>
+      <span class="cc">${r.checked}/${r.babies} ${esc(say('checked'))}${r.alerts ? ` · 🚨${r.alerts}` : ''}</span></div>`;
+  }).join('')}</section>`;
+}
+function uncheckedView() {
+  const list = data.unchecked || [];
+  if (!list.length) return '';
+  return `<h2>❓ ${esc(say('uncheckedH'))}</h2>${list.map((u) => `<section class="card alert-watch">
+    <div class="top"><span class="name">❓ ${esc(u.baby)}</span><span class="temp">${u.minC !== null ? esc('❄️ ' + u.minC + '°C') : ''}</span></div>
+    <div class="meta" style="margin-left:0">${esc(u.village)} · ${u.ageDays} ${esc(say('days'))} · ${u.weightKg} kg · ${esc(say('asha'))}: ${esc(u.asha)}</div>
+    ${u.calling ? `<p><b>📞 ${esc(say('calling')(u.calling))}</b></p>` : `<div class="row"><button class="btn going" data-act="callher" data-asha="${esc(u.ashaId)}" data-baby="${esc(u.babyId)}">📞 ${esc(say('callHer'))}</button></div>`}
+  </section>`).join('')}`;
+}
 function boardView() {
   const open = data.alerts.filter((a) => a.status === 'OPEN');
   const closed = data.alerts.filter((a) => a.status !== 'OPEN');
-  return pushBanner() + `<h2>${esc(say('board'))}</h2>
+  return pushBanner() + coldMapView() + uncheckedView() + `<h2>${esc(say('board'))}</h2>
     ${open.length ? open.map(alertCard).join('') : `<div class="empty">${esc(say('noAlerts'))}</div>`}
     ${closed.length ? `<h2>${esc(say('closedH'))}</h2>${closed.map(alertCard).join('')}` : ''}`;
 }
@@ -348,6 +384,11 @@ document.addEventListener('click', async (ev) => {
       if (act === 'resolved' && !confirm(say('confirmResolved'))) return;
       el.disabled = true;
       await api(`/api/alerts/${el.dataset.id}/action`, { body: { action: act === 'going' ? 'GOING' : 'RESOLVED' } });
+      await refresh(); return;
+    }
+    if (act === 'callher') {
+      el.disabled = true;
+      await api(`/api/unchecked/${el.dataset.asha}/${el.dataset.baby}/calling`, { body: { ok: true } });
       await refresh(); return;
     }
     if (act === 'mic') return toggleMic();

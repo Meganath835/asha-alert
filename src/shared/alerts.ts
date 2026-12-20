@@ -28,7 +28,7 @@ export interface Alert {
   safeTempC?: number; // set when a safe reading arrives
   closedAt?: string;
   /** Severity it started at: WATCH (cold to touch, recheck) or URGENT (nurse at once). */
-  startedAs?: 'WATCH' | 'URGENT';
+  startedAs?: 'WATCH' | 'URGENT' | 'NO_REPORT';
   /** When the current wait times out and the next person is alerted (ISO). */
   deadline?: string;
   /** Danger signs reported so far (union, never removed). */
@@ -46,7 +46,7 @@ export interface Alert {
 
 export interface AlertEvent {
   at: string;
-  kind: 'WATCH' | 'URGENT' | 'RAISED' | 'READING' | 'NURSE_ALERTED' | 'PHC_ALERTED'
+  kind: 'WATCH' | 'URGENT' | 'NO_REPORT' | 'NUDGED' | 'CALLING' | 'RAISED' | 'READING' | 'NURSE_ALERTED' | 'PHC_ALERTED'
     | 'GOING' | 'RESOLVED' | 'CLOSED' | 'UNRESOLVED' | 'VOICE';
   by?: string;     // person id
   tempC?: number;
@@ -147,7 +147,7 @@ export async function sendToPeople(
     if (!p || seenPerson.has(p.id)) continue;
     seenPerson.add(p.id);
     const text = build(langOf(p), p);
-    await pushTo(p, { title: opts.title ?? 'Shishu Suraksha', body: plain(text), url: opts.url ?? '/', tag: opts.tag, urgent: opts.urgent })
+    await pushTo(p, { title: opts.title ?? 'Godh', body: plain(text), url: opts.url ?? '/', tag: opts.tag, urgent: opts.urgent })
       .catch((e) => console.error('push failed', p.id, e));
     if (!p.chatId || seenChat.has(p.chatId)) continue;
     seenChat.add(p.chatId);

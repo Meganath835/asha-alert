@@ -26,6 +26,7 @@ import { GetTranscriptionJobCommand, StartTranscriptionJobCommand, TranscribeCli
 import { db, Person, T } from './shared/db';
 import { Lang, local, toLang } from './shared/i18n';
 import { Alert, babyLabel, getBaby, getPerson, getVillage, langOf, openAlertForBaby } from './shared/alerts';
+import { allPeople, MUST_CHECK, nurseCalling } from './shared/checkin';
 import { latestPlan, recordCheck, supervisorAction } from './shared/escalation';
 import { addSubscription, getVapid } from './shared/push';
 import { Baby, rankBabies } from './shared/ranking';
@@ -91,6 +92,11 @@ export async function handler(event: LambdaFunctionURLEvent): Promise<Res> {
       return json(200, { ok: true });
     }
     if (method === 'GET' && p === '/api/alerts') return json(200, await alertsFor(me));
+    const call = p.match(/^\/api\/unchecked\/([A-Za-z0-9_-]{1,40})\/([A-Za-z0-9_-]{1,40})\/calling$/);
+    if (method === 'POST' && call) {
+      if (me.role === 'ASHA') return json(403, { error: 'Only a nurse or health centre can do this' });
+      return json(200, await nurseCalling(me, call[1], call[2]));
+    }
     const act = p.match(/^\/api\/alerts\/([0-9a-f-]{36})\/action$/);
     if (method === 'POST' && act) {
       const action = body.action === 'RESOLVED' ? 'RESOLVED' : body.action === 'GOING' ? 'GOING' : undefined;
@@ -157,6 +163,7 @@ async function tonight(me: Person) {
       weightKg: b.weightKg,
       reasons: reasons[b.id] ?? [],
       last: plan.readings?.[b.id] ?? null,
+      unchecked: Boolean(plan.unchecked?.[b.id]) && plan.readings?.[b.id] === undefined && !alert,
       alert: alert ? alertSummary(alert) : null,
     };
   }));
@@ -321,6 +328,58 @@ async function alertsFor(me: Person) {
   }));
   // Open first (most serious, then oldest), then recently closed.
   out.sort((x, y) => (x.status === y.status ? (y.level - x.level) || x.createdAt.localeCompare(y.createdAt) : x.status === 'OPEN' ? -1 : 1));
-  return { now: new Date().toISOString(), role: me.role, alerts: out };
+  const extra = me.role === 'ASHA' ? {} : await nightView(me, lang);
+  return { now: new Date().toISOString(), role: me.role, alerts: out, ...extra };
+}
+
+/**
+ * For the nurse and health centre: tonight's cold map (villages, coldest first,
+ * with how many top-ranked babies are checked) and babies nobody has reported on.
+ */
+async function nightView(me: Person, lang: Lang) {
+  const people = await allPeople();
+  const nurseIds = new Set(people.filter((p) => p.role === 'NURSE' && p.phcId === me.id).map((p) => p.id));
+  const mine = people.filter((p) => p.role === 'ASHA' && (p.nurseId === me.id || p.phcId === me.id || nurseIds.has(p.nurseId ?? '')));
+  const byId = new Map(people.map((p) => [p.id, p]));
+
+  type Row = { villageId: string; village: string; minC: number | null; level: string; babies: number; checked: number; alerts: number };
+  const rows = new Map<string, Row>();
+  const unchecked: unknown[] = [];
+  let date = "";
+
+  for (const asha of mine) {
+    const plan = await latestPlan(asha.id);
+    if (!plan?.babyIds?.length) continue;
+    if (plan.date > date) date = plan.date;
+    const top = plan.babyIds.slice(0, MUST_CHECK);
+    for (const id of top) {
+      const baby = await getBaby(id);
+      if (!baby) continue;
+      const v = rows.get(baby.villageId) ?? {
+        villageId: baby.villageId,
+        village: local(await getVillage(baby.villageId), 'name', lang),
+        minC: plan.forecast?.[baby.villageId]?.minC ?? null,
+        level: plan.forecast?.[baby.villageId]?.level ?? 'UNKNOWN',
+        babies: 0, checked: 0, alerts: 0,
+      };
+      v.babies++;
+      if (plan.readings?.[id] !== undefined) v.checked++;
+      const open = await openAlertForBaby(id);
+      if (open) v.alerts++;
+      rows.set(baby.villageId, v);
+
+      const u = plan.unchecked?.[id];
+      if (u && plan.readings?.[id] === undefined && !open) {
+        unchecked.push({
+          ashaId: asha.id, babyId: id,
+          asha: local(asha, 'name', lang), baby: babyLabel(baby, lang), village: v.village, minC: v.minC,
+          ageDays: Math.round((Date.now() - Date.parse(baby.dob)) / 86_400_000), weightKg: baby.weightKg,
+          nudgedAt: u.nudgedAt, calling: u.callingBy ? local(byId.get(u.callingBy), 'name', lang) : null,
+        });
+      }
+    }
+  }
+  const coldMap = [...rows.values()].sort((a, b) => (a.minC ?? 99) - (b.minC ?? 99));
+  return { coldMap, coldDate: date || null, unchecked };
 }
 
