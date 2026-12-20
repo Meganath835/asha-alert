@@ -25,6 +25,7 @@ interface AlertStrings {
   badIndex: (n: number, max: number) => string;
   planDone: string;
   nameNotFound: string;
+  whichBaby: string;
   fConv: (f: number, c: number) => string;
   normal: (b: string, t: number) => string;
   next: (n: number, b: string) => string;
@@ -49,6 +50,7 @@ const hi: AlertStrings = {
   badIndex: (n, max) => `सूची में शिशु नंबर ${n} नहीं है (1 से ${max} तक)।`,
   planDone: 'सूची के सभी शिशुओं का तापमान आ गया है। किसी को बदलना हो तो नंबर के साथ भेजें, जैसे <code>2 36.5</code>',
   nameNotFound: 'यह नाम सूची में नहीं मिला। शिशु का नंबर भेजें, जैसे <code>2 36.5</code>',
+  whichBaby: 'एक से ज़्यादा शिशुओं की चेतावनी खुली है। शिशु का नंबर भी भेजें, जैसे <code>2 36.5</code>',
   fConv: (f, c) => `(${f}°F = ${c}°C)`,
   normal: (b, t) => `✅ ${b}: ${t}°C — सामान्य। धन्यवाद!`,
   next: (n, b) => `अगला: <b>${n}.</b> ${b}`,
@@ -97,6 +99,7 @@ const ta: AlertStrings = {
   badIndex: (n, max) => `பட்டியலில் குழந்தை எண் ${n} இல்லை (1 முதல் ${max} வரை).`,
   planDone: 'பட்டியலில் உள்ள எல்லாக் குழந்தைகளுக்கும் வெப்பநிலை வந்துவிட்டது. மாற்ற வேண்டுமானால் எண்ணுடன் அனுப்புங்கள், உதாரணம் <code>2 36.5</code>',
   nameNotFound: 'இந்தப் பெயர் பட்டியலில் இல்லை. குழந்தையின் எண்ணை அனுப்புங்கள், உதாரணம் <code>2 36.5</code>',
+  whichBaby: 'ஒன்றுக்கு மேற்பட்ட குழந்தைகளுக்கு எச்சரிக்கை திறந்துள்ளது. குழந்தையின் எண்ணுடன் அனுப்புங்கள், உதாரணம் <code>2 36.5</code>',
   fConv: (f, c) => `(${f}°F = ${c}°C)`,
   normal: (b, t) => `✅ ${b}: ${t}°C — சாதாரணம். நன்றி!`,
   next: (n, b) => `அடுத்தது: <b>${n}.</b> ${b}`,
@@ -145,6 +148,7 @@ const en: AlertStrings = {
   badIndex: (n, max) => `There is no baby number ${n} on the list (1 to ${max}).`,
   planDone: 'Every baby on the list has a reading. To update one, send its number and temperature, e.g. <code>2 36.5</code>',
   nameNotFound: 'That name is not on the list. Send the baby\'s number, e.g. <code>2 36.5</code>',
+  whichBaby: 'More than one baby has an open alert. Send the baby\'s number too, e.g. <code>2 36.5</code>',
   fConv: (f, c) => `(${f}°F = ${c}°C)`,
   normal: (b, t) => `✅ ${b}: ${t}°C — normal. Thank you!`,
   next: (n, b) => `Next: <b>${n}.</b> ${b}`,

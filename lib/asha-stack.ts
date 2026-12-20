@@ -63,6 +63,16 @@ export class AshaStack extends Stack {
       sortKey: { name: 'createdAt', type: AttributeType.STRING },
     });
 
+    // Telegram update ids already handled. Telegram re-sends a message if we
+    // answer slowly; this makes sure a reading is never saved twice.
+    // Rows delete themselves after a day (DynamoDB TTL, free).
+    const seen = new Table(this, 'Seen', {
+      partitionKey: { name: 'id', type: AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      removalPolicy: RemovalPolicy.DESTROY,
+      timeToLiveAttribute: 'expiresAt',
+    });
+
     // Minutes to wait for a safe reading at each level: ASHA, nurse, health centre.
     // Short for testing/demo; for real use deploy with: npx cdk deploy -c waits=30,60,240
     const waitMinutes: number[] = String(this.node.tryGetContext('waits') ?? '2,3,5').split(',').map(Number);
@@ -75,6 +85,7 @@ export class AshaStack extends Stack {
       READINGS_TABLE: readings.tableName,
       PLANS_TABLE: plans.tableName,
       ALERTS_TABLE: alerts.tableName,
+      SEEN_TABLE: seen.tableName,
       TOKEN_PARAM,
     };
 
@@ -102,7 +113,7 @@ export class AshaStack extends Stack {
     // ---------- Telegram webhook: every message to the bot lands here ----------
     const webhook = fn('Webhook', 'webhook.ts');
     webhook.addToRolePolicy(readToken);
-    for (const t of [people, villages, babies, readings, plans, alerts]) t.grantReadWriteData(webhook);
+    for (const t of [people, villages, babies, readings, plans, alerts, seen]) t.grantReadWriteData(webhook);
 
     // A Lambda function URL is free (no API Gateway needed). Telegram's
     // secret-token header is checked inside the function instead of IAM auth.

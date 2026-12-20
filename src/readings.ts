@@ -67,6 +67,8 @@ export async function handleReading(chatId: string, text: string, asha: Person, 
     if (!baby) return sendMessage(chatId, a.nameNotFound);
   } else {
     const open = (await Promise.all(babies.map((b) => openAlertForBaby(b.id)))).filter(Boolean) as Alert[];
+    // Several cold babies at once: a bare number is ambiguous, so ask.
+    if (open.length > 1) return sendMessage(chatId, a.whichBaby);
     if (open.length === 1) baby = babies.find((b) => b.id === open[0].babyId);
     else baby = babies.find((b) => done[b.id] === undefined);
     if (!baby) return sendMessage(chatId, a.planDone);

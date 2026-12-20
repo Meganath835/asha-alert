@@ -1,0 +1,279 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 960" width="1600" height="960" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="aE" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D97706"/></marker>
+    <marker id="aR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker>
+    <marker id="aX" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#DC2626"/></marker>
+    <marker id="aG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B7280"/></marker>
+    <style>
+      .t  { font-size: 15px; font-weight: 600; fill: #111827; }
+      .s  { font-size: 12.5px; fill: #4B5563; }
+      .xs { font-size: 11.5px; fill: #4B5563; }
+      .lbl{ font-size: 12px; font-weight: 600; }
+      .box{ fill: #FFFFFF; stroke: #D1D5DB; stroke-width: 1.2; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="960" fill="#F9FAFB"/>
+
+  <!-- Title -->
+  <text x="40" y="58" font-size="28" font-weight="700" fill="#111827">ASHA Newborn Cold-Alert — Architecture</text>
+  <text x="40" y="86" font-size="15" fill="#4B5563">No new app: Telegram chat in, AWS serverless behind it · Region ap-south-1 (Mumbai) · Hindi · Tamil · English</text>
+
+  <!-- ============ Users ============ -->
+  <text x="40" y="168" class="t">Users</text>
+  <g>
+    <rect x="40" y="185" width="220" height="140" rx="10" class="box"/>
+    <rect x="40" y="185" width="6" height="140" rx="3" fill="#D97706"/>
+    <text x="60" y="215" class="t">👩‍⚕️ ASHA worker</text>
+    <text x="60" y="240" class="s">Gets evening voice note</text>
+    <text x="60" y="258" class="s">+ list of babies to see first</text>
+    <text x="60" y="282" class="s">Replies with one number:</text>
+    <text x="60" y="300" class="s" font-family="Consolas, monospace">36.5 · 2 35.2 · 97.5°F</text>
+  </g>
+  <g>
+    <rect x="40" y="430" width="220" height="125" rx="10" class="box"/>
+    <rect x="40" y="430" width="6" height="125" rx="3" fill="#DC2626"/>
+    <text x="60" y="460" class="t">🩺 Nurse (ANM)</text>
+    <text x="60" y="485" class="s">Level 2 alert if no safe</text>
+    <text x="60" y="503" class="s">reading in time</text>
+    <text x="60" y="527" class="s">Tap-to-chat with the ASHA</text>
+  </g>
+  <g>
+    <rect x="40" y="665" width="220" height="125" rx="10" class="box"/>
+    <rect x="40" y="665" width="6" height="125" rx="3" fill="#DC2626"/>
+    <text x="60" y="695" class="t">🏥 Health centre (PHC)</text>
+    <text x="60" y="720" class="s">Level 3 alert:</text>
+    <text x="60" y="738" class="s">referral / transport</text>
+    <text x="60" y="762" class="s">/alerts shows all open</text>
+  </g>
+
+  <!-- Telegram bar -->
+  <rect x="300" y="170" width="120" height="760" rx="12" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1.5"/>
+  <text x="360" y="520" text-anchor="middle" font-size="17" font-weight="700" fill="#0369A1" transform="rotate(-90 360 520)">Telegram Bot API</text>
+  <text x="384" y="520" text-anchor="middle" font-size="12" fill="#0369A1" transform="rotate(-90 384 520)">@shishu_suraksha_bot</text>
+
+  <!-- user ↔ telegram -->
+  <line x1="262" y1="255" x2="298" y2="255" stroke="#6B7280" stroke-width="2" marker-start="url(#aG)" marker-end="url(#aG)"/>
+  <line x1="262" y1="492" x2="298" y2="492" stroke="#6B7280" stroke-width="2" marker-start="url(#aG)" marker-end="url(#aG)"/>
+  <line x1="262" y1="727" x2="298" y2="727" stroke="#6B7280" stroke-width="2" marker-start="url(#aG)" marker-end="url(#aG)"/>
+
+  <!-- ============ External: Open-Meteo ============ -->
+  <rect x="1000" y="30" width="200" height="76" rx="10" fill="#FFFFFF" stroke="#9CA3AF" stroke-dasharray="5 4"/>
+  <text x="1018" y="60" class="t">🌡️ Open-Meteo</text>
+  <text x="1018" y="82" class="s">Tomorrow's min °C per village</text>
+  <text x="1018" y="98" class="xs">free weather API, no key</text>
+
+  <!-- ============ AWS cloud ============ -->
+  <rect x="470" y="140" width="900" height="790" rx="16" fill="#FFFFFF" fill-opacity="0.6" stroke="#232F3E" stroke-width="1.6" stroke-dasharray="8 5"/>
+  <rect x="470" y="140" width="190" height="30" rx="8" fill="#232F3E"/>
+  <text x="485" y="161" font-size="14" font-weight="700" fill="#FFFFFF">☁ AWS · ap-south-1</text>
+
+  <!-- EventBridge -->
+  <g>
+    <rect x="500" y="195" width="190" height="95" rx="10" class="box"/>
+    <rect x="500" y="195" width="190" height="6" rx="3" fill="#E7157B"/>
+    <text x="515" y="225" class="t">Amazon EventBridge</text>
+    <text x="515" y="248" class="s">Rule: every day</text>
+    <text x="515" y="266" class="s">6:00 PM IST</text>
+  </g>
+
+  <!-- Lambda Evening -->
+  <g>
+    <rect x="740" y="195" width="210" height="95" rx="10" class="box"/>
+    <rect x="740" y="195" width="210" height="6" rx="3" fill="#ED7100"/>
+    <text x="755" y="225" class="t">λ Lambda · Evening</text>
+    <text x="755" y="248" class="s">Rank babies by risk</text>
+    <text x="755" y="266" class="s">Build message per language</text>
+  </g>
+
+  <!-- Polly -->
+  <g>
+    <rect x="1170" y="195" width="175" height="95" rx="10" class="box"/>
+    <rect x="1170" y="195" width="175" height="6" rx="3" fill="#01A88D"/>
+    <text x="1185" y="225" class="t">Amazon Polly</text>
+    <text x="1185" y="248" class="s">Neural voice "Kajal"</text>
+    <text x="1185" y="266" class="s">Hindi · Indian English</text>
+  </g>
+
+  <!-- Lambda Webhook -->
+  <g>
+    <rect x="500" y="400" width="230" height="120" rx="10" class="box"/>
+    <rect x="500" y="400" width="230" height="6" rx="3" fill="#ED7100"/>
+    <text x="515" y="430" class="t">λ Lambda · Webhook</text>
+    <text x="515" y="453" class="s">Function URL (free)</text>
+    <text x="515" y="471" class="s">Checks Telegram secret</text>
+    <text x="515" y="489" class="s">Parses °C / °F, picks baby</text>
+    <text x="515" y="507" class="s">Ignores duplicate retries</text>
+  </g>
+
+  <!-- SSM -->
+  <g>
+    <rect x="500" y="570" width="165" height="72" rx="10" class="box"/>
+    <rect x="500" y="570" width="165" height="6" rx="3" fill="#DD344C"/>
+    <text x="515" y="598" class="t">SSM Parameter Store</text>
+    <text x="515" y="620" class="s">Bot token (encrypted)</text>
+  </g>
+
+  <!-- DynamoDB -->
+  <g>
+    <rect x="880" y="380" width="465" height="250" rx="10" class="box"/>
+    <rect x="880" y="380" width="465" height="6" rx="3" fill="#C925D1"/>
+    <text x="895" y="410" class="t">Amazon DynamoDB</text>
+    <text x="1040" y="410" class="s">on-demand · free tier</text>
+    <g font-size="13" fill="#581C87">
+      <rect x="895" y="428" width="140" height="52" rx="8" fill="#F5F3FF" stroke="#DDD6FE"/>
+      <text x="907" y="450" font-weight="600">People</text><text x="907" y="469" class="xs">ASHA · nurse · PHC</text>
+      <rect x="1045" y="428" width="140" height="52" rx="8" fill="#F5F3FF" stroke="#DDD6FE"/>
+      <text x="1057" y="450" font-weight="600">Villages</text><text x="1057" y="469" class="xs">lat / lon, names</text>
+      <rect x="1195" y="428" width="138" height="52" rx="8" fill="#F5F3FF" stroke="#DDD6FE"/>
+      <text x="1207" y="450" font-weight="600">Babies</text><text x="1207" y="469" class="xs">birth date, weight</text>
+      <rect x="895" y="490" width="140" height="52" rx="8" fill="#F5F3FF" stroke="#DDD6FE"/>
+      <text x="907" y="512" font-weight="600">Plans</text><text x="907" y="531" class="xs">daily visit order</text>
+      <rect x="1045" y="490" width="140" height="52" rx="8" fill="#F5F3FF" stroke="#DDD6FE"/>
+      <text x="1057" y="512" font-weight="600">Readings</text><text x="1057" y="531" class="xs">every temperature</text>
+      <rect x="1195" y="490" width="138" height="52" rx="8" fill="#F5F3FF" stroke="#DDD6FE"/>
+      <text x="1207" y="512" font-weight="600">Alerts</text><text x="1207" y="531" class="xs">level, task token</text>
+      <rect x="895" y="552" width="140" height="52" rx="8" fill="#F5F3FF" stroke="#DDD6FE"/>
+      <text x="907" y="574" font-weight="600">Seen</text><text x="907" y="593" class="xs">dedupe, 1-day TTL</text>
+    </g>
+    <text x="1050" y="582" class="xs">Babies, villages, people stored with</text>
+    <text x="1050" y="598" class="xs">names in English · हिन्दी · தமிழ்</text>
+  </g>
+
+  <!-- Step Functions -->
+  <g>
+    <rect x="500" y="690" width="660" height="175" rx="10" class="box"/>
+    <rect x="500" y="690" width="660" height="6" rx="3" fill="#E7157B"/>
+    <text x="515" y="720" class="t">AWS Step Functions · Escalation</text>
+    <text x="760" y="720" class="s">one run per cold baby · waits on a task token</text>
+    <g font-size="12">
+      <rect x="515" y="738" width="96" height="48" rx="8" fill="#FEF3C7" stroke="#FCD34D"/>
+      <text x="563" y="758" text-anchor="middle" font-weight="600" fill="#92400E">Wait ASHA</text>
+      <text x="563" y="776" text-anchor="middle" fill="#92400E">2 min*</text>
+      <rect x="621" y="738" width="96" height="48" rx="8" fill="#FEE2E2" stroke="#FCA5A5"/>
+      <text x="669" y="758" text-anchor="middle" font-weight="600" fill="#991B1B">Alert</text>
+      <text x="669" y="776" text-anchor="middle" fill="#991B1B">nurse</text>
+      <rect x="727" y="738" width="96" height="48" rx="8" fill="#FEF3C7" stroke="#FCD34D"/>
+      <text x="775" y="758" text-anchor="middle" font-weight="600" fill="#92400E">Wait nurse</text>
+      <text x="775" y="776" text-anchor="middle" fill="#92400E">3 min*</text>
+      <rect x="833" y="738" width="96" height="48" rx="8" fill="#FEE2E2" stroke="#FCA5A5"/>
+      <text x="881" y="758" text-anchor="middle" font-weight="600" fill="#991B1B">Alert</text>
+      <text x="881" y="776" text-anchor="middle" fill="#991B1B">health centre</text>
+      <rect x="939" y="738" width="96" height="48" rx="8" fill="#FEF3C7" stroke="#FCD34D"/>
+      <text x="987" y="758" text-anchor="middle" font-weight="600" fill="#92400E">Wait PHC</text>
+      <text x="987" y="776" text-anchor="middle" fill="#92400E">5 min*</text>
+      <rect x="1045" y="738" width="100" height="48" rx="8" fill="#E5E7EB" stroke="#9CA3AF"/>
+      <text x="1095" y="758" text-anchor="middle" font-weight="600" fill="#374151">Unresolved</text>
+      <text x="1095" y="776" text-anchor="middle" fill="#374151">warn all</text>
+    </g>
+    <g stroke="#9CA3AF" stroke-width="1.6" fill="none" marker-end="url(#aG)">
+      <line x1="611" y1="762" x2="619" y2="762"/><line x1="717" y1="762" x2="725" y2="762"/>
+      <line x1="823" y1="762" x2="831" y2="762"/><line x1="929" y1="762" x2="937" y2="762"/>
+      <line x1="1035" y1="762" x2="1043" y2="762"/>
+    </g>
+    <rect x="515" y="800" width="630" height="34" rx="8" fill="#DCFCE7" stroke="#86EFAC"/>
+    <text x="830" y="822" text-anchor="middle" font-size="13" font-weight="600" fill="#166534">Safe reading (≥ 36.5 °C) at any step → Close ✅ and tell everyone involved</text>
+    <text x="515" y="853" class="xs">* test timings · production: 30 / 60 / 240 min (deploy with -c waits=30,60,240)</text>
+  </g>
+
+  <!-- Lambda Escalate -->
+  <g>
+    <rect x="1190" y="690" width="155" height="120" rx="10" class="box"/>
+    <rect x="1190" y="690" width="155" height="6" rx="3" fill="#ED7100"/>
+    <text x="1203" y="720" class="t">λ Lambda</text>
+    <text x="1203" y="740" class="t">Escalate</text>
+    <text x="1203" y="762" class="s">Notify by level</text>
+    <text x="1203" y="780" class="s">Save task token</text>
+    <text x="1203" y="798" class="s">Close alert</text>
+  </g>
+
+  <!-- Footer row inside cloud -->
+  <text x="500" y="890" class="xs">📜 CloudWatch Logs  ·  💰 AWS Budgets $5 alert  ·  🧱 AWS CDK: one-command deploy / delete</text>
+
+  <!-- ============ Flows ============ -->
+  <!-- ① Evening (orange) -->
+  <g stroke="#D97706" stroke-width="2.4" fill="none">
+    <line x1="690" y1="242" x2="737" y2="242" marker-end="url(#aE)"/>
+    <path d="M880,195 V68 H997" marker-end="url(#aE)"/>
+    <line x1="950" y1="242" x2="1167" y2="242" marker-end="url(#aE)"/>
+    <path d="M900,290 V377" marker-end="url(#aE)"/>
+    <path d="M790,290 V335 H423" marker-end="url(#aE)"/>
+  </g>
+  <g class="lbl" fill="#B45309">
+    <circle cx="714" cy="225" r="11" fill="#D97706"/><text x="714" y="229" text-anchor="middle" fill="#fff" font-size="12">1</text>
+    <text x="890" y="124">forecast</text>
+    <text x="1000" y="235">text → MP3</text>
+    <text x="908" y="340">save plan</text>
+    <text x="482" y="327">voice note + numbered list</text>
+  </g>
+
+  <!-- ② Reply (blue) -->
+  <g stroke="#2563EB" stroke-width="2.4" fill="none">
+    <line x1="423" y1="432" x2="497" y2="432" marker-end="url(#aR)"/>
+    <line x1="497" y1="492" x2="423" y2="492" marker-end="url(#aR)"/>
+    <line x1="730" y1="455" x2="877" y2="455" marker-end="url(#aR)"/>
+    <path d="M580,520 V567" marker-end="url(#aR)"/>
+    <path d="M700,520 V687" marker-end="url(#aR)"/>
+  </g>
+  <g class="lbl" fill="#1D4ED8">
+    <circle cx="460" cy="416" r="11" fill="#2563EB"/><text x="460" y="420" text-anchor="middle" fill="#fff" font-size="12">2</text>
+    <text x="428" y="512" font-size="11">replies</text>
+    <text x="745" y="446">readings</text>
+    <text x="710" y="600">&lt; 35.5 °C → start</text>
+    <text x="710" y="616">≥ 36.5 °C → wake</text>
+    <text x="710" y="632">(SendTaskSuccess)</text>
+  </g>
+
+  <!-- ③ Escalation (red) -->
+  <g stroke="#DC2626" stroke-width="2.4" fill="none">
+    <line x1="1160" y1="750" x2="1187" y2="750" marker-end="url(#aX)"/>
+    <path d="M1267,690 V633" marker-end="url(#aX)"/>
+    <path d="M1267,810 V918 H423" marker-end="url(#aX)"/>
+  </g>
+  <g class="lbl" fill="#B91C1C">
+    <circle cx="1174" cy="733" r="11" fill="#DC2626"/><text x="1174" y="737" text-anchor="middle" fill="#fff" font-size="12">3</text>
+    <text x="1275" y="665">update alert</text>
+    <text x="482" y="911">alerts to ASHA · nurse · health centre (each in their language)</text>
+  </g>
+
+  <!-- ============ Side panel ============ -->
+  <g>
+    <rect x="1395" y="140" width="185" height="790" rx="14" fill="#FFFFFF" stroke="#E5E7EB"/>
+    <text x="1410" y="172" class="t">Flows</text>
+    <circle cx="1420" cy="196" r="9" fill="#D97706"/><text x="1420" y="200" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">1</text>
+    <text x="1436" y="200" class="s">Evening alert</text>
+    <circle cx="1420" cy="222" r="9" fill="#2563EB"/><text x="1420" y="226" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">2</text>
+    <text x="1436" y="226" class="s">Temperature reply</text>
+    <circle cx="1420" cy="248" r="9" fill="#DC2626"/><text x="1420" y="252" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">3</text>
+    <text x="1436" y="252" class="s">Escalation</text>
+
+    <text x="1410" y="300" class="t">Risk ranking</text>
+    <text x="1410" y="322" class="xs">+ first week of life</text>
+    <text x="1410" y="340" class="xs">+ day 14–42 (no planned visit)</text>
+    <text x="1410" y="358" class="xs">+ low birth weight (&lt; 2.5 kg)</text>
+    <text x="1410" y="376" class="xs">+ cold night in her village</text>
+    <text x="1410" y="394" class="xs">+ cold at last check</text>
+
+    <text x="1410" y="442" class="t">Temperature</text>
+    <rect x="1410" y="454" width="155" height="26" rx="6" fill="#FEE2E2"/><text x="1418" y="472" class="xs" fill="#991B1B">&lt; 35.5 °C  hypothermia 🚨</text>
+    <rect x="1410" y="484" width="155" height="26" rx="6" fill="#FEF3C7"/><text x="1418" y="502" class="xs" fill="#92400E">35.5–36.4  slightly cold ⚠️</text>
+    <rect x="1410" y="514" width="155" height="26" rx="6" fill="#DCFCE7"/><text x="1418" y="532" class="xs" fill="#166534">36.5–37.5  normal ✅</text>
+    <rect x="1410" y="544" width="155" height="26" rx="6" fill="#E0E7FF"/><text x="1418" y="562" class="xs" fill="#3730A3">&gt; 37.5  fever 🌡️</text>
+
+    <text x="1410" y="612" class="t">Languages</text>
+    <text x="1410" y="634" class="xs">हिन्दी text + Hindi voice</text>
+    <text x="1410" y="652" class="xs">English text + voice</text>
+    <text x="1410" y="670" class="xs">தமிழ் text + English voice</text>
+    <text x="1410" y="686" class="xs">(Polly has no Tamil voice)</text>
+
+    <text x="1410" y="734" class="t">Cost</text>
+    <text x="1410" y="756" class="xs">Pilot fits the free tier;</text>
+    <text x="1410" y="774" class="xs">Polly ≈ a few $/month.</text>
+    <text x="1410" y="792" class="xs">No servers, no API Gateway.</text>
+
+    <text x="1410" y="840" class="t">Production</text>
+    <text x="1410" y="862" class="xs">Telegram → WhatsApp via</text>
+    <text x="1410" y="880" class="xs">AWS End User Messaging</text>
+    <text x="1410" y="898" class="xs">Social (same backend)</text>
+  </g>
+</svg>

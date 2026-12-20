@@ -12,6 +12,7 @@ export const T = {
   readings: process.env.READINGS_TABLE!,
   plans: process.env.PLANS_TABLE!,
   alerts: process.env.ALERTS_TABLE!,
+  seen: process.env.SEEN_TABLE!,
 };
 
 export type Role = 'ASHA' | 'NURSE' | 'PHC';

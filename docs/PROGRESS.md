@@ -12,8 +12,8 @@ Tick a box (`[x]`) when it's done. **(You)** = your task, everything else = Clau
 - [x] **(You)** Telegram bot created: [@shishu_suraksha_bot](https://t.me/shishu_suraksha_bot)
 - [x] **(You)** Bot token stored in AWS Parameter Store (`/asha/telegram-token`)
 - [x] Project in a permanent folder (`Desktop\asha-alert`), on GitHub
-- [ ] **(You)** AWS root login has MFA turned on
-- [ ] **(You)** Budget alert set up (~$5, your email)
+- [x] **(You)** AWS root login has MFA turned on
+- [x] Budget alert `asha-5-dollars`: $5/month, credits excluded, emails at 80% actual + 100% forecast
 - [ ] **(You, Sunday)** A second phone for the "nurse" in the demo video (optional, one account works too)
 
 ---
@@ -64,33 +64,43 @@ Tick a box (`[x]`) when it's done. **(You)** = your task, everything else = Clau
 
 ✅ **Done when:** you send `35.0`, the nurse gets alerted, you send `36.6`, and it closes.
 
-## Phase 4: Polish (Fri 18)
-- [ ] Error handling + logs that are easy to read
-- [ ] Simple commands: `/list` (today's babies), `/help`
-- [ ] Never alert twice for the same baby/day
-- [ ] Short README: how it works, how to deploy, how to delete
-- [ ] Cost check in AWS Billing
+## Phase 4: Polish (moved to Sun 20) ✅
+- [x] Error handling: one ASHA failing never stops others; forecast fallback; user always gets a reply
+- [x] Logs: every Lambda logs to CloudWatch (2-week retention); no errors in test runs
+- [x] Commands: `/help`, `/tonight` (today's list), `/alerts`, `/lang`, `/whoami`
+- [x] Never two open alerts for the same baby (a new cold reading updates the open one)
+- [x] **Duplicate guard:** Telegram retries never save a reading twice (tested: sent twice → saved once)
+- [x] README: how it works, deploy, commands, thresholds, escalation, cost, delete
+- [x] Cost check: **$0.06 spent** so far (budget alert at $4 / forecast $5)
+- [ ] *(Skipped, known limitation)* PIN for `/join`: anyone with a code can join as that worker
 
 ✅ **Done when:** everything is deployed and the README explains it.
 
 ---
 
-## Phase 5: Testing (Sat 19)
-- [ ] Happy path: evening alert → safe readings → no escalation
-- [ ] Cold reading → full escalation → closes on a safe reading
-- [ ] Cold reading → safe reading before the nurse step (no nurse alert)
-- [ ] Edge cases: exactly 35.5, °F replies, text replies, unknown sender, two cold babies at once
-- [ ] Forecast API down, so the alert still sends with a fallback
-- [ ] Listen to the voice note: is the Hindi clear and are the names pronounced OK?
-- [ ] Fix bugs found
+## Phase 5: Testing (Sat 19 – Sun 20)
+- [x] Happy path: list → normal reading for every baby in order → no alerts *(automated, passed)*
+- [x] Cold reading → nurse alerted → closes on a safe reading *(automated test, passed)*
+- [x] Cold reading → safe reading before the nurse step (no nurse alert) *(automated test, passed)*
+- [x] Parser: °F, `hello`, out-of-range `25` *(automated test)*
+- [x] Duplicate Telegram message saved once *(automated test, passed)*
+- [x] Full path: nurse → health centre → unresolved → late safe reading still closes it *(automated test, passed)*
+- [x] Edge cases *(automated, all passed)*: exactly 35.5 → no alert · two cold babies at once ·
+      bare number with two open alerts → bot asks which baby (**bug found & fixed**) ·
+      request without Telegram secret → rejected · unknown sender → handled
+- [x] Forecast API down → alert still built, says "weather not available, be careful" *(tested locally)*
+- [ ] **(You)** 6 PM automatic alert arrives tonight without anyone triggering it
+- [ ] **(You)** Listen to the voice note (Hindi and English): clear? names pronounced OK?
+- [ ] **(You, optional)** A Tamil speaker reads one Tamil list + alert
+- [x] Fix bugs found (1: ambiguous bare number with two open alerts)
 
 ✅ **Done when:** every test above passes twice in a row.
 
 ## Phase 6: Demo & wrap-up (Sun 20)
 - [ ] Final fixes
-- [ ] Demo script (2–3 min): problem → evening voice note → cold reading → escalation → closed
+- [x] ~~Demo script~~ (not needed)
 - [ ] **(You)** Screen-record the demo (phone + AWS console)
-- [ ] Architecture diagram for the presentation
+- [x] Architecture diagram: `docs/architecture.png` (slides) + `docs/architecture.svg` (editable)
 - [ ] Final cost check; decide whether to keep it running or delete everything
 
 ✅ **Done when:** the demo is recorded and the costs are confirmed.

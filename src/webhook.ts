@@ -7,7 +7,7 @@
  * language of the user's Telegram app, defaulting to Hindi.
  */
 import type { LambdaFunctionURLEvent, LambdaFunctionURLResult } from 'aws-lambda';
-import { GetCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, PutCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
 import { db, Person, T } from './shared/db';
 import { getToken, sendMessage, webhookSecret } from './shared/telegram';
@@ -25,8 +25,10 @@ export async function handler(event: LambdaFunctionURLEvent): Promise<LambdaFunc
   }
 
   const raw = event.isBase64Encoded ? Buffer.from(event.body ?? '', 'base64').toString() : event.body ?? '{}';
-  const msg = JSON.parse(raw).message;
+  const update = JSON.parse(raw);
+  const msg = update.message;
   if (!msg?.chat?.id) return ok; // edits, joins, etc. are ignored
+  if (!(await firstTime(update.update_id))) return ok; // Telegram re-sent it; already handled
 
   const chatId = String(msg.chat.id);
   const text: string = (msg.text ?? '').trim();
@@ -135,6 +137,22 @@ async function join({ chatId, lang }: Ctx, code: string) {
   }));
   const ps = S[personLang];
   return sendMessage(chatId, ps.joined(escapeHtml(local(person, 'name', personLang)), ps.role[person.role]));
+}
+
+/** Records a Telegram update id; false if it was already processed. */
+async function firstTime(updateId: unknown): Promise<boolean> {
+  if (updateId === undefined) return true;
+  try {
+    await db.send(new PutCommand({
+      TableName: T.seen,
+      Item: { id: String(updateId), expiresAt: Math.floor(Date.now() / 1000) + 86_400 },
+      ConditionExpression: 'attribute_not_exists(id)',
+    }));
+    return true;
+  } catch (e) {
+    if ((e as Error).name === 'ConditionalCheckFailedException') return false;
+    throw e;
+  }
 }
 
 export async function peopleForChat(chatId: string): Promise<Person[]> {

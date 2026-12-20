@@ -9,23 +9,13 @@ Cold waves can push healthy newborns into dangerous hypothermia, and the day 14�
 
 Built on AWS: EventBridge, Lambda, Step Functions, Polly, DynamoDB.
 
-> **Status:** Phases 1–3 deployed (bot, evening voice alert, temperature replies, escalation). See [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status:** Built, deployed and tested (phases 1–5). See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Architecture
 
-```
-EventBridge (6 PM IST) ──► Lambda: evening plan ──► Open-Meteo forecast
-                                  │                 Polly (Hindi voice)
-                                  ▼
-                            Telegram voice note ──► ASHA
-                                                      │ replies "35.2"
-                                                      ▼
-Telegram ──► Lambda function URL: webhook ──► DynamoDB (readings)
-                                  │
-                         < 35.5 °C? ──► Step Functions escalation
-                                         ASHA → Nurse → Health centre
-                                         (closes on a safe reading)
-```
+![Architecture diagram](docs/architecture.png)
+
+*Editable source: [docs/architecture.svg](docs/architecture.svg).*
 
 ## Project structure
 
