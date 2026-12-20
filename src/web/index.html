@@ -168,7 +168,7 @@ const W = {
     pushOn: 'सूचना चालू है', pushBlocked: 'सूचना बंद है। ब्राउज़र की सेटिंग में इस साइट के लिए सूचना चालू करें।',
     tonight: 'कल की सूची', coldest: 'आज रात सबसे कम', closedIn: m => `${m} मिनट में बंद`, play: 'आवाज़ सुनें', noList: 'अभी कोई सूची नहीं। शाम 6 बजे सूची आएगी।',
     warm: 'गर्म', cold: 'छूने पर ठंडा', very: 'बहुत ठंडा', temp: 'तापमान, जैसे 36.5', send: 'भेजें',
-    days: 'दिन', more: n => `और शिशु (${n})`, mic: 'बोलकर बताएँ', stop: 'रोकें', listening: 'सुन रहे हैं… बोलें, फिर भेजें दबाएँ',
+    days: 'दिन', more: n => `और शिशु (${n})`, mic: 'बोलकर बताएँ', stop: 'रोकें', listening: 'सुन रहे हैं… बोलें, फिर भेजें दबाएँ', micOff: 'माइक बंद है। Chrome में इस साइट के लिए माइक की अनुमति दें',
     thinking: 'समझ रहे हैं…', heard: 'आपने कहा', type: 'या यहाँ लिखें', analyze: 'भेजें', close: 'ठीक है',
     whichBaby: 'यह किस शिशु के बारे में है?', nothing: 'कोई ख़तरे का संकेत नहीं मिला। अगर कुछ ग़लत लगे तो बटन दबाएँ।',
     agentErr: 'समझ नहीं पाए। कृपया बटन दबाकर बताएँ।',
@@ -197,7 +197,7 @@ const W = {
     pushOn: 'Notifications on', pushBlocked: 'Notifications are blocked. Allow them for this site in browser settings.',
     tonight: "Tomorrow's list", coldest: 'Coldest tonight', closedIn: m => `Closed in ${m} min`, play: 'Play voice note', noList: 'No list yet. It arrives at 6 PM.',
     warm: 'Warm', cold: 'Cold to touch', very: 'Very cold', temp: 'Temperature, e.g. 36.5', send: 'Send',
-    days: 'days', more: n => `More babies (${n})`, mic: 'Speak', stop: 'Stop', listening: 'Listening… speak, then tap Send',
+    days: 'days', more: n => `More babies (${n})`, mic: 'Speak', stop: 'Stop', listening: 'Listening… speak, then tap Send', micOff: 'Microphone is off. Allow it for this site in Chrome',
     thinking: 'Understanding…', heard: 'You said', type: 'or type here', analyze: 'Send', close: 'OK',
     whichBaby: 'Which baby is this about?', nothing: 'No danger sign heard. If something is wrong, tap a button.',
     agentErr: "Couldn't understand. Please tap a button instead.",
@@ -531,11 +531,12 @@ document.addEventListener('click', async (ev) => {
       await refresh(); return;
     }
     if (act === 'mic') return toggleMic();
-    if (act === 'sheet-close') { discard = true; return closeSheet(); }
+    if (act === 'sheet-close') { discard = true; stopListening(true); return closeSheet(); }
     if (act === 'sheet-text') {
+      stopListening(false);
       const text = $('#noteText') ? $('#noteText').value.trim() : '';
       const recording = rec && rec.state === 'recording';
-      if (!text) { if (recording) rec.stop(); return; } // Send while recording = stop and send the voice note
+      if (!text) { if (recording) rec.stop(); else toast(say('listening')); return; } // Send while recording = stop and send the voice note
       if (recording) { discard = true; rec.stop(); }    // she typed instead: send the text, drop the audio
       return sendVoice({ text });
     }
@@ -559,12 +560,36 @@ function afterCheck(r) {
 
 // ---------- Voice note ----------
 let rec = null, chunks = [], stopTimer = null, discard = false;
+// Speech-to-text on the phone (Chrome understands Hindi, English and Tamil).
+// Her words appear in the box as she speaks; Send passes the text on.
+// Without it, the recording goes to the server for Amazon Transcribe.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let sr = null;
+function stopListening(abort) { if (sr) { const r = sr; sr = null; abort ? r.abort() : r.stop(); } }
 async function toggleMic() {
   if (rec && rec.state === 'recording') { rec.stop(); return; }
   openSheet(`<h3>${ic('mic')}${esc(say('listening'))}</h3>
     <p class="note">${esc(say('type'))}</p><textarea id="noteText"></textarea>
     <div class="row"><button class="btn ghost" data-act="sheet-close" aria-label="Close">${ic('x')}</button>
     <button class="btn primary" data-act="sheet-text">${esc(say('analyze'))}</button></div>`);
+  if (SR) {
+    sr = new SR();
+    sr.lang = { hi: 'hi-IN', en: 'en-IN', ta: 'ta-IN' }[lang] || 'hi-IN';
+    sr.continuous = true; sr.interimResults = true;
+    let heard = '';
+    sr.onresult = (e) => {
+      let now = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) heard += t + ' '; else now += t;
+      }
+      const box = $('#noteText'); if (box) box.value = (heard + now).trim();
+    };
+    sr.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast(say('micOff')); };
+    sr.onend = () => { if (sr) try { sr.start(); } catch { sr = null; } }; // keep listening through pauses until Send
+    try { sr.start(); } catch { sr = null; }
+    return;
+  }
   if (!navigator.mediaDevices || !window.MediaRecorder) return; // typing still works
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -620,6 +645,7 @@ function openSheet(html) {
 }
 function closeSheet(keepRec) {
   if (!keepRec && rec && rec.state === 'recording') rec.stop();
+  if (!keepRec) stopListening(true);
   $('#sheet') && $('#sheet').remove(); $('#shade') && $('#shade').remove();
 }
 
